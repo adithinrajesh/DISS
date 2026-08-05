@@ -302,3 +302,23 @@ class SourceDocument(BaseModel):
         """Return whether the document was public by the case cut-off."""
 
         return self.publication_date <= self.cutoff_date
+
+class ExtractedSection(BaseModel):
+    """A section extracted from a frozen source document."""
+
+    section_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]+$")
+    document_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]+$")
+
+    item_code: str = Field(pattern=r"^\d+[A-Z]?$")
+    title: str = Field(min_length=3)
+
+    text: str = Field(min_length=50)
+
+    source_anchor: str = Field(min_length=1)
+    end_anchor: str | None = None
+    extraction_method: str = "toc_anchor"
+
+    character_count: int = Field(gt=0)
+    word_count: int = Field(gt=0)
+
+    source_metadata: dict[str, str] = Field(default_factory=dict)
