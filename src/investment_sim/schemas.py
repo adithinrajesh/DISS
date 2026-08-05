@@ -322,3 +322,142 @@ class ExtractedSection(BaseModel):
     word_count: int = Field(gt=0)
 
     source_metadata: dict[str, str] = Field(default_factory=dict)
+
+class ChunkingConfig(BaseModel):
+    """Configuration for deterministic overlapping text chunks."""
+
+    maximum_words: int = Field(
+        default=350,
+        ge=100,
+        le=1_500,
+    )
+    overlap_words: int = Field(
+        default=60,
+        ge=0,
+        le=500,
+    )
+    minimum_final_chunk_words: int = Field(
+        default=40,
+        ge=1,
+        le=500,
+    )
+
+    @model_validator(mode="after")
+    def validate_overlap(self) -> ChunkingConfig:
+        if self.overlap_words >= self.maximum_words:
+            raise ValueError(
+                "Chunk overlap must be smaller than maximum chunk size."
+            )
+
+        if (
+            self.minimum_final_chunk_words
+            > self.maximum_words
+        ):
+            raise ValueError(
+                "Minimum final chunk size cannot exceed "
+                "maximum chunk size."
+            )
+
+        return self
+
+
+class EvidenceChunk(BaseModel):
+    """One provenance-linked unit used by the retrieval system."""
+
+    chunk_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+
+    case_id: str = Field(
+        pattern=r"^[a-z0-9_]+$"
+    )
+    document_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+    section_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+
+    item_code: str = Field(
+        pattern=r"^\d+[A-Z]?$"
+    )
+    section_title: str = Field(
+        min_length=3
+    )
+
+    chunk_index: int = Field(ge=0)
+    text: str = Field(min_length=20)
+
+    word_start: int = Field(ge=0)
+    word_end: int = Field(gt=0)
+    word_count: int = Field(gt=0)
+
+    source_sha256: str = Field(
+        pattern=r"^[a-f0-9]{64}$"
+    )
+    source_anchor: str = Field(min_length=1)
+
+    metadata: dict[str, str] = Field(
+        default_factory=dict
+    )
+
+    @model_validator(mode="after")
+    def validate_word_offsets(self) -> EvidenceChunk:
+        if self.word_end <= self.word_start:
+            raise ValueError(
+                "word_end must be greater than word_start."
+            )
+
+        if (
+            self.word_end - self.word_start
+            != self.word_count
+        ):
+            raise ValueError(
+                "word_count must equal word_end minus word_start."
+            )
+
+        return self
+
+
+class ChunkCollection(BaseModel):
+    """Complete reproducible set of chunks for one source document."""
+
+    case_id: str = Field(
+        pattern=r"^[a-z0-9_]+$"
+    )
+    document_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+    source_sha256: str = Field(
+        pattern=r"^[a-f0-9]{64}$"
+    )
+
+    chunking_method: str = (
+        "overlapping_word_windows"
+    )
+    configuration: ChunkingConfig
+
+    included_items: list[str] = Field(
+        min_length=1
+    )
+    chunks: list[EvidenceChunk] = Field(
+        min_length=1
+    )
+
+    @model_validator(mode="after")
+    def validate_unique_chunk_ids(
+        self,
+    ) -> ChunkCollection:
+        chunk_ids = [
+            chunk.chunk_id
+            for chunk in self.chunks
+        ]
+
+        if len(chunk_ids) != len(
+            set(chunk_ids)
+        ):
+            raise ValueError(
+                "Chunk identifiers must be unique."
+            )
+
+        return self
