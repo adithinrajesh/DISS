@@ -1,0 +1,30 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python environment
+.venv/
+venv/
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# VS Code and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated data
+data/raw/
+data/processed/
+evaluation/results/*
+!evaluation/results/.gitkeep
+
+# Logs and generated artefacts
+logs/
+*.log
