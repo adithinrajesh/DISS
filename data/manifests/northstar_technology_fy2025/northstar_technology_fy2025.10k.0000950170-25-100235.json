@@ -1,0 +1,22 @@
+{
+  "accession_number": "0000950170-25-100235",
+  "case_id": "northstar_technology_fy2025",
+  "company_name": "MICROSOFT CORP",
+  "content_length_bytes": 8158067,
+  "cutoff_date": "2025-07-30",
+  "document_id": "northstar_technology_fy2025.10k.0000950170-25-100235",
+  "document_type": "sec_filing",
+  "form_type": "10-K",
+  "local_path": "data/raw/sec/filings/0000950170-25-100235/msft-20250630.htm",
+  "publication_date": "2025-07-30",
+  "retrieved_at_utc": "2026-08-05T16:59:19.258169+00:00",
+  "sha256": "99d693f6c1544144ebeee92954f151a85bc62111837530a42855953bc01d0bbe",
+  "source_metadata": {
+    "cik": "0000789019",
+    "filing_index_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/0000950170-25-100235-index.html",
+    "primary_document": "msft-20250630.htm",
+    "report_date": "2025-06-30"
+  },
+  "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+  "title": "MICROSOFT CORP 10-K filed 2025-07-30"
+}

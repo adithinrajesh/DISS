@@ -128,6 +128,41 @@ class SecClient:
 
         return payload
 
+    def download_file(
+        self,
+        url: str,
+        destination: str | Path,
+        force_refresh: bool = False,
+    ) -> Path:
+        """Download a file and preserve it at a stable local path."""
+
+        destination_path = Path(destination)
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+
+        if destination_path.exists() and not force_refresh:
+            if destination_path.stat().st_size == 0:
+                raise SecClientError(
+                    f"Cached file is empty: {destination_path}"
+                )
+
+            return destination_path
+
+        response = self._request(url)
+
+        if not response.content:
+            raise SecClientError(
+                f"SEC returned an empty file for: {url}"
+            )
+
+        temporary_path = destination_path.with_suffix(
+            destination_path.suffix + ".tmp"
+        )
+
+        temporary_path.write_bytes(response.content)
+        temporary_path.replace(destination_path)
+
+        return destination_path
+
     def get_submissions(
         self,
         cik: str | int,

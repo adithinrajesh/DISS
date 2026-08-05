@@ -272,7 +272,6 @@ class FilingMetadata(BaseModel):
 
         return self.accession_number.replace("-", "")
 
-
 class SourceDocument(BaseModel):
     """A frozen source document with traceable provenance."""
 
@@ -284,14 +283,18 @@ class SourceDocument(BaseModel):
 
     title: str = Field(min_length=1)
     source_url: str
+
     publication_date: str
     cutoff_date: str
+    retrieved_at_utc: str
 
     local_path: str
+    content_length_bytes: int = Field(gt=0)
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
     accession_number: str | None = None
     form_type: str | None = None
+
     source_metadata: dict[str, str] = Field(default_factory=dict)
 
     @property
