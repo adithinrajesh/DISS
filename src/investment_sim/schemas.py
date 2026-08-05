@@ -26,6 +26,30 @@ class SimulationStage(str, Enum):
     DEBRIEF = "debrief"
 
 
+class ClaimStatus(str, Enum):
+    """Relationship between a learner claim and available evidence."""
+
+    SUPPORTED = "supported"
+    PARTIALLY_SUPPORTED = "partially_supported"
+    UNSUPPORTED = "unsupported"
+    CONTRADICTED = "contradicted"
+    NOT_CHECKABLE = "not_checkable"
+
+
+class NextAction(str, Enum):
+    """Actions available to the investment committee policy."""
+
+    ASK_OPENING_THESIS = "ask_opening_thesis"
+    REQUEST_EVIDENCE = "request_evidence"
+    CHALLENGE_CONTRADICTION = "challenge_contradiction"
+    CORRECT_NUMERICAL_ERROR = "correct_numerical_error"
+    EXPLORE_UNCOVERED_ISSUE = "explore_uncovered_issue"
+    REQUEST_IMPLICATION = "request_implication"
+    INTRODUCE_COUNTERARGUMENT = "introduce_counterargument"
+    RUN_STRESS_TEST = "run_stress_test"
+    REQUEST_FINAL_RECOMMENDATION = "request_final_recommendation"
+
+
 class ScenarioContext(BaseModel):
     """Professional context and boundaries for a case."""
 
@@ -93,6 +117,65 @@ class Recommendation(BaseModel):
     confidence: int = Field(ge=0, le=100)
 
 
+class ClaimAssessment(BaseModel):
+    """Assessment of one claim made by the learner."""
+
+    claim_text: str = Field(min_length=1)
+    status: ClaimStatus
+    evidence_ids: list[str] = Field(default_factory=list)
+    explanation: str = Field(default="")
+
+
+class AnswerAssessment(BaseModel):
+    """Structured assessment of one learner response."""
+
+    question_addressed: bool
+
+    issues_addressed: list[str] = Field(default_factory=list)
+    claims: list[ClaimAssessment] = Field(default_factory=list)
+
+    evidence_quality: int = Field(ge=0, le=4)
+    reasoning_depth: int = Field(ge=0, le=4)
+
+    numerical_errors: list[str] = Field(default_factory=list)
+    acknowledges_uncertainty: bool = False
+
+    assessor_rationale: str = Field(default="")
+
+    @property
+    def unsupported_claims(self) -> list[str]:
+        """Return claims that have no supporting evidence."""
+
+        return [
+            claim.claim_text
+            for claim in self.claims
+            if claim.status == ClaimStatus.UNSUPPORTED
+        ]
+
+    @property
+    def contradicted_claims(self) -> list[str]:
+        """Return claims contradicted by available evidence."""
+
+        return [
+            claim.claim_text
+            for claim in self.claims
+            if claim.status == ClaimStatus.CONTRADICTED
+        ]
+
+    @property
+    def cited_evidence_ids(self) -> list[str]:
+        """Return unique evidence identifiers used by the assessment."""
+
+        identifiers: list[str] = []
+
+        for claim in self.claims:
+            for evidence_id in claim.evidence_ids:
+                if evidence_id not in identifiers:
+                    identifiers.append(evidence_id)
+
+        return identifiers
+
+
 class IssueProgress(BaseModel):
     """Current learner performance for one material issue."""
 
@@ -105,6 +188,19 @@ class IssueProgress(BaseModel):
     numerical_errors: list[str] = Field(default_factory=list)
 
 
+class TurnRecord(BaseModel):
+    """Stored record of one completed committee turn."""
+
+    turn_number: int = Field(ge=1)
+    stage: SimulationStage
+
+    question: str = Field(min_length=1)
+    learner_answer: str = Field(min_length=1)
+
+    selected_action: NextAction
+    assessment: AnswerAssessment
+
+
 class SimulationState(BaseModel):
     """Explicit state for one simulation session."""
 
@@ -112,6 +208,10 @@ class SimulationState(BaseModel):
     case_id: str
 
     stage: SimulationStage = SimulationStage.BRIEFING
+    stage_history: list[SimulationStage] = Field(
+        default_factory=lambda: [SimulationStage.BRIEFING]
+    )
+
     turn_number: int = Field(default=0, ge=0)
     maximum_questions: int = Field(ge=3, le=15)
 
@@ -122,6 +222,11 @@ class SimulationState(BaseModel):
 
     questions_asked: list[str] = Field(default_factory=list)
     evidence_retrieved: list[str] = Field(default_factory=list)
+    turn_records: list[TurnRecord] = Field(default_factory=list)
+
+    unsupported_claims: list[str] = Field(default_factory=list)
+    contradicted_claims: list[str] = Field(default_factory=list)
+    numerical_errors: list[str] = Field(default_factory=list)
 
     simulation_complete: bool = False
 
@@ -130,3 +235,67 @@ class SimulationState(BaseModel):
         """Return the number of committee questions still available."""
 
         return max(self.maximum_questions - self.turn_number, 0)
+
+class DocumentType(str, Enum):
+    """Types of documents included in an investment evidence pack."""
+
+    SEC_FILING = "sec_filing"
+    EARNINGS_RELEASE = "earnings_release"
+    EARNINGS_TRANSCRIPT = "earnings_transcript"
+    INVESTOR_PRESENTATION = "investor_presentation"
+    XBRL_FACTS = "xbrl_facts"
+    MARKET_DATA = "market_data"
+    MACRO_DATA = "macro_data"
+
+
+class FilingMetadata(BaseModel):
+    """Metadata identifying a single SEC filing."""
+
+    cik: str = Field(pattern=r"^\d{10}$")
+    company_name: str = Field(min_length=1)
+    form: str = Field(min_length=1)
+
+    filing_date: str
+    report_date: str | None = None
+
+    accession_number: str = Field(
+        pattern=r"^\d{10}-\d{2}-\d{6}$"
+    )
+    primary_document: str = Field(min_length=1)
+
+    archive_url: str
+    filing_index_url: str
+
+    @property
+    def accession_without_dashes(self) -> str:
+        """Return the archive-compatible accession identifier."""
+
+        return self.accession_number.replace("-", "")
+
+
+class SourceDocument(BaseModel):
+    """A frozen source document with traceable provenance."""
+
+    document_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]+$")
+    case_id: str = Field(pattern=r"^[a-z0-9_]+$")
+
+    company_name: str = Field(min_length=1)
+    document_type: DocumentType
+
+    title: str = Field(min_length=1)
+    source_url: str
+    publication_date: str
+    cutoff_date: str
+
+    local_path: str
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+    accession_number: str | None = None
+    form_type: str | None = None
+    source_metadata: dict[str, str] = Field(default_factory=dict)
+
+    @property
+    def cutoff_eligible(self) -> bool:
+        """Return whether the document was public by the case cut-off."""
+
+        return self.publication_date <= self.cutoff_date

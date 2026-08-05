@@ -28,3 +28,6 @@ evaluation/results/*
 # Logs and generated artefacts
 logs/
 *.log
+
+# Generated Python package metadata
+*.egg-info/
