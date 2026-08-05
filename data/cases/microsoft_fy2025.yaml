@@ -1,0 +1,101 @@
+case_id: northstar_technology_fy2025
+
+title: FY2025 Technology Company Investment Review
+
+company_name: Northstar Technology Group
+
+source_reference: >
+  Fictionalised investment case derived from Microsoft FY2025
+  publicly available financial information.
+
+cutoff_date: "2025-07-30"
+
+learner_role: Junior Equity Research Analyst
+
+committee_role: Senior Portfolio Manager
+
+maximum_questions: 7
+
+scenario:
+  purpose: >
+    Evaluate whether the learner can form and defend an evidence-based
+    investment recommendation using the frozen company evidence pack.
+
+  decision: >
+    Decide whether Northstar Technology Group should progress from
+    preliminary research to a proposed portfolio investment.
+
+  constraints:
+    - Use only evidence available by the case cutoff date.
+    - Clearly distinguish reported facts from assumptions.
+    - Acknowledge unresolved uncertainty.
+    - Support material financial claims with identifiable evidence.
+
+decision_options:
+  - recommend_investment
+  - recommend_with_conditions
+  - watchlist_pending_evidence
+  - do_not_recommend
+
+material_issues:
+  - issue_id: capex_returns
+
+    title: Capital expenditure and expected returns
+
+    priority: 1
+
+    concepts:
+      - capital expenditure
+      - free cash flow
+      - return on invested capital
+      - execution risk
+
+    expected_reasoning:
+      - Compare investment intensity with cash generation.
+      - Distinguish strategic rationale from demonstrated returns.
+      - Explain what evidence would confirm or invalidate the thesis.
+      - Consider whether return timing creates material risk.
+
+  - issue_id: margin_pressure
+
+    title: Revenue growth versus margin pressure
+
+    priority: 2
+
+    concepts:
+      - revenue growth
+      - operating margin
+      - cost growth
+      - operating leverage
+
+    expected_reasoning:
+      - Avoid treating revenue growth alone as evidence of value creation.
+      - Compare revenue growth with profitability and operating costs.
+      - Consider whether margin pressure is temporary or structural.
+      - Explain the implications for the investment thesis.
+
+  - issue_id: growth_concentration
+
+    title: Concentration of the growth thesis
+
+    priority: 3
+
+    concepts:
+      - segment concentration
+      - cloud demand
+      - artificial intelligence
+      - competitive risk
+
+    expected_reasoning:
+      - Identify dependence on a limited number of growth assumptions.
+      - Consider competitive and execution risks.
+      - Distinguish management guidance from independently verified evidence.
+      - Explain how a downside scenario would affect the recommendation.
+
+common_errors:
+  - Making a recommendation without citing evidence.
+  - Confusing revenue growth with profit growth.
+  - Treating management guidance as verified fact.
+  - Ignoring the downside case.
+  - Expressing excessive confidence despite unresolved uncertainty.
+  - Using financial figures without identifying their reporting period.
