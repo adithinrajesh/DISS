@@ -461,3 +461,95 @@ class ChunkCollection(BaseModel):
             )
 
         return self
+
+class DenseIndexManifest(BaseModel):
+    """Reproducibility record for a dense embedding index."""
+
+    case_id: str = Field(
+        pattern=r"^[a-z0-9_]+$"
+    )
+    document_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+    source_sha256: str = Field(
+        pattern=r"^[a-f0-9]{64}$"
+    )
+
+    model_name: str = Field(min_length=1)
+    model_revision: str | None = None
+    query_instruction: str
+
+    embedding_dimension: int = Field(gt=0)
+    chunk_count: int = Field(gt=0)
+    maximum_token_length: int = Field(gt=0)
+    normalised_embeddings: bool
+
+    device: str
+    torch_version: str
+    sentence_transformers_version: str
+    created_at_utc: str
+
+    chunks_path: str
+    embeddings_path: str
+    embeddings_sha256: str = Field(
+        pattern=r"^[a-f0-9]{64}$"
+    )
+
+    chunk_ids: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_chunk_metadata(
+        self,
+    ) -> DenseIndexManifest:
+        if len(self.chunk_ids) != self.chunk_count:
+            raise ValueError(
+                "chunk_count must match the number of chunk IDs."
+            )
+
+        if len(self.chunk_ids) != len(
+            set(self.chunk_ids)
+        ):
+            raise ValueError(
+                "Dense-index chunk IDs must be unique."
+            )
+
+        return self
+
+
+class DenseSearchResult(BaseModel):
+    """One ranked result returned by dense retrieval."""
+
+    rank: int = Field(ge=1)
+    score: float
+    chunk: EvidenceChunk
+
+class SparseSearchResult(BaseModel):
+    """One ranked result returned by BM25 retrieval."""
+
+    rank: int = Field(ge=1)
+    score: float = Field(ge=0)
+    chunk: EvidenceChunk
+
+
+class HybridSearchResult(BaseModel):
+    """One result produced by dense and sparse rank fusion."""
+
+    rank: int = Field(ge=1)
+    fusion_score: float = Field(gt=0)
+
+    dense_rank: int | None = Field(
+        default=None,
+        ge=1,
+    )
+    sparse_rank: int | None = Field(
+        default=None,
+        ge=1,
+    )
+
+    dense_score: float | None = None
+    sparse_score: float | None = Field(
+        default=None,
+        ge=0,
+    )
+
+    chunk: EvidenceChunk

@@ -24,6 +24,11 @@ dev = [
     "ruff>=0.6"
 ]
 
+ml = [
+    "numpy>=2.0",
+    "sentence-transformers>=5.1,<6.0"
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

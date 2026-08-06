@@ -113,8 +113,8 @@ def main() -> None:
         )
 
     configuration = ChunkingConfig(
-        maximum_words=350,
-        overlap_words=60,
+        maximum_words=280,
+        overlap_words=50,
         minimum_final_chunk_words=40,
     )
 
