@@ -1,0 +1,122 @@
+dataset_id: northstar_fy2025_retrieval_v1
+case_id: northstar_technology_fy2025
+document_id: northstar_technology_fy2025.10k.0000950170-25-100235
+
+description: >
+  Development retrieval evaluation set covering investment returns,
+  capital expenditure, margins, cloud growth, business concentration,
+  infrastructure constraints, liquidity, and competitive risks.
+
+queries:
+  - query_id: capex_free_cash_flow
+    query: How did capital expenditures affect free cash flow?
+    issue_id: capex_returns
+    expected_item_codes:
+      - "7"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0017
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0020
+    notes: Focus on additions to property and equipment and cash generation.
+
+  - query_id: capex_expected_returns
+    query: What risks could prevent major investments from achieving expected returns?
+    issue_id: capex_returns
+    expected_item_codes:
+      - "1A"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0006
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0005
+    notes: Look for explicit statements about significant investments and returns.
+
+  - query_id: operating_margin_factors
+    query: What factors affected operating margin during the financial year?
+    issue_id: margin_pressure
+    expected_item_codes:
+      - "7"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0011
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0012
+    notes: Include infrastructure, AI, segment revenue, and cost effects.
+
+  - query_id: cloud_ai_margin_pressure
+    query: How could cloud and AI infrastructure spending affect operating margins?
+    issue_id: margin_pressure
+    expected_item_codes:
+      - "7"
+      - "1A"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0003
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0009
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0011
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0003
+    notes: Focus on operating costs and investment requirements.
+
+  - query_id: azure_growth_drivers
+    query: What drove growth in Azure and other cloud services?
+    issue_id: growth_concentration
+    expected_item_codes:
+      - "7"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0011
+    notes: Look for reported Azure growth and demand explanations.
+
+  - query_id: growth_cloud_ai_dependency
+    query: How dependent is company growth on demand for cloud and artificial intelligence services?
+    issue_id: growth_concentration
+    expected_item_codes:
+      - "1"
+      - "1A"
+      - "7"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0003
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0011
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1.chunk_0010
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0005
+    notes: Include both reported growth and forward-looking dependency risks.
+
+  - query_id: ai_adoption_risks
+    query: What risks could reduce adoption of artificial intelligence products and services?
+    issue_id: growth_concentration
+    expected_item_codes:
+      - "1A"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0022
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0021
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0023
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0006
+    notes: Include reliability, legal, safety, privacy, and customer risks.
+
+  - query_id: datacenter_constraints
+    query: What constraints could prevent the company from expanding datacenter capacity?
+    issue_id: capex_returns
+    expected_item_codes:
+      - "1A"
+      - "7"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0024
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0025
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0003
+    notes: Include land, energy, networking equipment, servers, and construction.
+
+  - query_id: liquidity_sources
+    query: What sources of liquidity are available to fund operations and investment?
+    issue_id: capex_returns
+    expected_item_codes:
+      - "7"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0017
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_7.chunk_0020
+    notes: Focus on cash, investments, operating cash flow, and capital markets.
+
+  - query_id: cloud_competitive_risk
+    query: What competitive risks could weaken the cloud and artificial intelligence growth thesis?
+    issue_id: growth_concentration
+    expected_item_codes:
+      - "1"
+      - "1A"
+    relevant_chunk_ids:
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0003
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0004
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0000
+      - northstar_technology_fy2025.10k.0000950170-25-100235.item_1a.chunk_0005
+    notes: Include competitors, open-source alternatives, pricing, and execution.
