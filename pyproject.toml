@@ -29,6 +29,10 @@ ml = [
     "sentence-transformers>=5.1,<6.0"
 ]
 
+llm = [
+    "openai>=2.37,<3.0"
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

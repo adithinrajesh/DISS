@@ -34,7 +34,6 @@ from investment_sim.schemas import (
     RetrievalGoldDataset,
 )
 
-
 CASE_ID = "northstar_technology_fy2025"
 DOCUMENT_ID = (
     "northstar_technology_fy2025."

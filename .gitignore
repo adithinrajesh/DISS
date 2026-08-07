@@ -31,3 +31,4 @@ logs/
 
 # Generated Python package metadata
 *.egg-info/
+evaluation/logs/
