@@ -553,3 +553,123 @@ class HybridSearchResult(BaseModel):
     )
 
     chunk: EvidenceChunk
+
+class RetrievalGoldQuery(BaseModel):
+    """One manually labelled financial retrieval question."""
+
+    query_id: str = Field(
+        pattern=r"^[a-z0-9_]+$"
+    )
+    query: str = Field(min_length=10)
+
+    issue_id: str | None = Field(
+        default=None,
+        pattern=r"^[a-z0-9_]+$",
+    )
+
+    expected_item_codes: list[str] = Field(
+        min_length=1
+    )
+
+    relevant_chunk_ids: list[str] = Field(
+        default_factory=list
+    )
+
+    notes: str = ""
+
+    @model_validator(mode="after")
+    def validate_relevant_chunks(
+        self,
+    ) -> RetrievalGoldQuery:
+        if len(self.relevant_chunk_ids) != len(
+            set(self.relevant_chunk_ids)
+        ):
+            raise ValueError(
+                "Relevant chunk identifiers must be unique."
+            )
+
+        return self
+
+
+class RetrievalGoldDataset(BaseModel):
+    """A reproducible set of labelled retrieval questions."""
+
+    dataset_id: str = Field(
+        pattern=r"^[a-z0-9_]+$"
+    )
+    case_id: str = Field(
+        pattern=r"^[a-z0-9_]+$"
+    )
+    document_id: str = Field(
+        pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+
+    description: str = Field(min_length=20)
+    queries: list[RetrievalGoldQuery] = Field(
+        min_length=3
+    )
+
+    @model_validator(mode="after")
+    def validate_query_ids(
+        self,
+    ) -> RetrievalGoldDataset:
+        query_ids = [
+            query.query_id
+            for query in self.queries
+        ]
+
+        if len(query_ids) != len(
+            set(query_ids)
+        ):
+            raise ValueError(
+                "Gold query identifiers must be unique."
+            )
+
+        return self
+
+
+class RetrievalQueryMetrics(BaseModel):
+    """Metrics for one query and one retrieval method."""
+
+    query_id: str
+    retrieved_chunk_ids: list[str]
+
+    first_relevant_rank: int | None = Field(
+        default=None,
+        ge=1,
+    )
+
+    reciprocal_rank: float = Field(
+        ge=0,
+        le=1,
+    )
+
+    recall_at_1: float = Field(ge=0, le=1)
+    recall_at_3: float = Field(ge=0, le=1)
+    recall_at_5: float = Field(ge=0, le=1)
+
+    success_at_1: float = Field(ge=0, le=1)
+    success_at_3: float = Field(ge=0, le=1)
+    success_at_5: float = Field(ge=0, le=1)
+
+
+class RetrievalEvaluationSummary(BaseModel):
+    """Aggregate retrieval results for one method."""
+
+    retriever_name: str
+    query_count: int = Field(gt=0)
+
+    mean_reciprocal_rank: float = Field(
+        ge=0,
+        le=1,
+    )
+
+    mean_recall_at_1: float = Field(ge=0, le=1)
+    mean_recall_at_3: float = Field(ge=0, le=1)
+    mean_recall_at_5: float = Field(ge=0, le=1)
+
+    success_rate_at_1: float = Field(ge=0, le=1)
+    success_rate_at_3: float = Field(ge=0, le=1)
+    success_rate_at_5: float = Field(ge=0, le=1)
+
+    query_metrics: list[RetrievalQueryMetrics]
