@@ -65,7 +65,7 @@ def build_evidence() -> HybridSearchResult:
 
 
 def build_assessment(
-    evidence_id: str = CHUNK_ID,
+    evidence_id: str = "E1",
 ) -> LearnerAnswerAssessment:
     return LearnerAnswerAssessment(
         answer_summary=(
@@ -165,9 +165,7 @@ def test_assessor_rejects_hallucinated_citation() -> None:
     fake_client = FakeStructuredLLMClient(
         outputs=[
             build_assessment(
-                evidence_id=(
-                    "invented.chunk_9999"
-                )
+                evidence_id="E999"
             )
         ]
     )
@@ -178,7 +176,7 @@ def test_assessor_rejects_hallucinated_citation() -> None:
 
     with pytest.raises(
         AnswerAssessmentError,
-        match="not supplied",
+        match="unknown evidence alias",
     ):
         assessor.assess(
             committee_question=(

@@ -2,6 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from investment_sim.financials.numerical_adapter import (
+    add_deterministic_numerical_results,
+)
+from investment_sim.financials.numerical_models import (
+    NumericalVerificationResult,
+)
+from investment_sim.financials.numerical_service import (
+    NumericalVerificationService,
+)
 from investment_sim.llm.answer_assessor import (
     LearnerAnswerAssessor,
 )
@@ -77,6 +86,11 @@ class TurnOutcome:
         ...,
     ]
 
+    numerical_results: tuple[
+        NumericalVerificationResult,
+        ...,
+    ]
+
     next_prompt: CommitteePrompt
 
 
@@ -85,7 +99,11 @@ class SimulationOrchestrationError(RuntimeError):
 
 
 class InvestmentCommitteeOrchestrator:
-    """Connect deterministic simulation control to RAG and OpenAI."""
+    """
+    Connect deterministic simulation control to retrieval,
+    structured LLM assessment, numerical verification,
+    and question generation.
+    """
 
     def __init__(
         self,
@@ -96,12 +114,18 @@ class InvestmentCommitteeOrchestrator:
         question_generator: (
             PortfolioManagerQuestionGenerator
         ),
+        numerical_service: (
+            NumericalVerificationService | None
+        ) = None,
     ) -> None:
         self.case = case
         self.retriever = retriever
         self.assessor = assessor
         self.question_generator = (
             question_generator
+        )
+        self.numerical_service = (
+            numerical_service
         )
 
     def opening_prompt(
@@ -125,7 +149,10 @@ class InvestmentCommitteeOrchestrator:
             latest_assessment=None,
         )
 
-        if action != NextAction.ASK_OPENING_THESIS:
+        if (
+            action
+            != NextAction.ASK_OPENING_THESIS
+        ):
             raise SimulationOrchestrationError(
                 "Question policy did not select "
                 "ASK_OPENING_THESIS."
@@ -246,15 +273,31 @@ class InvestmentCommitteeOrchestrator:
     ) -> TurnOutcome:
         """Process one complete learner response."""
 
-        if state.stage not in (
-            ACTIVE_QUESTIONING_STAGES
+        if (
+            state.stage
+            not in ACTIVE_QUESTIONING_STAGES
         ):
             raise SimulationOrchestrationError(
                 "Learner answers can only be processed "
                 "during active questioning."
             )
 
-        stage_before_turn = state.stage
+        cleaned_answer = (
+            learner_answer.strip()
+        )
+
+        if not cleaned_answer:
+            raise ValueError(
+                "Learner answer cannot be empty."
+            )
+
+        stage_before_turn = (
+            state.stage
+        )
+
+        # ---------------------------------------------------------
+        # 1. Retrieve evidence for assessing the learner answer.
+        # ---------------------------------------------------------
 
         assessment_evidence = (
             self.retriever.search(
@@ -263,29 +306,42 @@ class InvestmentCommitteeOrchestrator:
                         current_prompt.question
                     ),
                     learner_answer=(
-                        learner_answer
+                        cleaned_answer
                     ),
                 )
             )
         )
 
-        llm_result = self.assessor.assess(
-            committee_question=(
-                current_prompt.question
-            ),
-            learner_answer=learner_answer,
-            retrieved_evidence=(
-                assessment_evidence
-            ),
-            material_issue_ids=[
-                issue.issue_id
-                for issue
-                in self.case.material_issues
-            ],
-            simulation_stage=(
-                stage_before_turn.value
-            ),
+        # ---------------------------------------------------------
+        # 2. Ask the LLM for a structured qualitative assessment.
+        # ---------------------------------------------------------
+
+        llm_result = (
+            self.assessor.assess(
+                committee_question=(
+                    current_prompt.question
+                ),
+                learner_answer=(
+                    cleaned_answer
+                ),
+                retrieved_evidence=(
+                    assessment_evidence
+                ),
+                material_issue_ids=[
+                    issue.issue_id
+                    for issue
+                    in self.case.material_issues
+                ],
+                simulation_stage=(
+                    stage_before_turn.value
+                ),
+            )
         )
+
+        # ---------------------------------------------------------
+        # 3. Convert the richer LLM assessment into the smaller,
+        #    deterministic state-engine contract.
+        # ---------------------------------------------------------
 
         engine_assessment = (
             adapt_llm_assessment(
@@ -293,16 +349,60 @@ class InvestmentCommitteeOrchestrator:
             )
         )
 
-        # Important:
-        # selected_action records the action that CREATED
-        # the question just answered, not the next action.
+        # ---------------------------------------------------------
+        # 4. Run deterministic numerical verification.
+        #
+        #    If the answer has no numerical claims, the numerical
+        #    service can return an empty tuple without an extra LLM
+        #    extraction call.
+        # ---------------------------------------------------------
+
+        numerical_results: tuple[
+            NumericalVerificationResult,
+            ...,
+        ] = ()
+
+        if (
+            self.numerical_service
+            is not None
+        ):
+            numerical_verification = (
+                self.numerical_service
+                .verify_answer(
+                    cleaned_answer
+                )
+            )
+
+            numerical_results = (
+                numerical_verification.results
+            )
+
+            engine_assessment = (
+                add_deterministic_numerical_results(
+                    assessment=(
+                        engine_assessment
+                    ),
+                    results=(
+                        numerical_results
+                    ),
+                )
+            )
+
+        # ---------------------------------------------------------
+        # 5. Record the completed turn.
+        #
+        #    IMPORTANT:
+        #    selected_action is the action that GENERATED the
+        #    question just answered. It is not the next action.
+        # ---------------------------------------------------------
+
         record_turn(
             state=state,
             question=(
                 current_prompt.question
             ),
             learner_answer=(
-                learner_answer
+                cleaned_answer
             ),
             selected_action=(
                 current_prompt.action
@@ -312,15 +412,25 @@ class InvestmentCommitteeOrchestrator:
             ),
         )
 
-        next_action, policy_issue_id = (
-            select_next_action(
-                case=self.case,
-                state=state,
-                latest_assessment=(
-                    engine_assessment
-                ),
-            )
+        # ---------------------------------------------------------
+        # 6. Python policy selects what happens next.
+        # ---------------------------------------------------------
+
+        (
+            next_action,
+            policy_issue_id,
+        ) = select_next_action(
+            case=self.case,
+            state=state,
+            latest_assessment=(
+                engine_assessment
+            ),
         )
+
+        # ---------------------------------------------------------
+        # 7. Final recommendation is deterministic and does not
+        #    require another LLM-generated committee question.
+        # ---------------------------------------------------------
 
         if (
             next_action
@@ -330,7 +440,9 @@ class InvestmentCommitteeOrchestrator:
                 question=(
                     FINAL_RECOMMENDATION_QUESTION
                 ),
-                action=next_action,
+                action=(
+                    next_action
+                ),
                 focus_issue_id=None,
             )
 
@@ -345,23 +457,41 @@ class InvestmentCommitteeOrchestrator:
                 assessment_evidence=tuple(
                     assessment_evidence
                 ),
-                next_prompt=next_prompt,
+                numerical_results=(
+                    numerical_results
+                ),
+                next_prompt=(
+                    next_prompt
+                ),
             )
+
+        # ---------------------------------------------------------
+        # 8. Resolve which material issue should ground the next
+        #    committee challenge.
+        # ---------------------------------------------------------
 
         focus_issue_id = (
             self._resolve_focus_issue(
                 state=state,
-                assessment=engine_assessment,
+                assessment=(
+                    engine_assessment
+                ),
                 policy_issue_id=(
                     policy_issue_id
                 ),
             )
         )
 
+        # ---------------------------------------------------------
+        # 9. Retrieve evidence specifically for the next challenge.
+        # ---------------------------------------------------------
+
         next_question_evidence = (
             self.retriever.search(
                 self._next_question_query(
-                    action=next_action,
+                    action=(
+                        next_action
+                    ),
                     focus_issue_id=(
                         focus_issue_id
                     ),
@@ -369,11 +499,22 @@ class InvestmentCommitteeOrchestrator:
                         current_prompt.question
                     ),
                     learner_answer=(
-                        learner_answer
+                        cleaned_answer
                     ),
                 )
             )
         )
+
+        # ---------------------------------------------------------
+        # 10. LLM phrases the Python-selected next action.
+        #
+        #     Note:
+        #     The deterministic numerical result already affects
+        #     engine_assessment and therefore the policy. A later
+        #     small extension will also pass the numerical result
+        #     directly into the question-generator prompt so the
+        #     generated wording can cite the exact correction.
+        # ---------------------------------------------------------
 
         generated_result = (
             self.question_generator.generate(
@@ -390,7 +531,7 @@ class InvestmentCommitteeOrchestrator:
                     current_prompt.question
                 ),
                 learner_answer=(
-                    learner_answer
+                    cleaned_answer
                 ),
                 assessment=(
                     llm_result.output
@@ -405,7 +546,9 @@ class InvestmentCommitteeOrchestrator:
             question=(
                 generated_result.output.question
             ),
-            action=next_action,
+            action=(
+                next_action
+            ),
             focus_issue_id=(
                 focus_issue_id
             ),
@@ -413,6 +556,10 @@ class InvestmentCommitteeOrchestrator:
                 next_question_evidence
             ),
         )
+
+        # ---------------------------------------------------------
+        # 11. Return the complete turn record.
+        # ---------------------------------------------------------
 
         return TurnOutcome(
             state=state,
@@ -425,5 +572,10 @@ class InvestmentCommitteeOrchestrator:
             assessment_evidence=tuple(
                 assessment_evidence
             ),
-            next_prompt=next_prompt,
+            numerical_results=(
+                numerical_results
+            ),
+            next_prompt=(
+                next_prompt
+            ),
         )

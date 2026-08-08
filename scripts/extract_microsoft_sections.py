@@ -32,6 +32,7 @@ MINIMUM_SECTION_WORD_COUNTS = {
     "8": 1_000,
 }
 
+
 def load_source_manifest(
     manifest_path: Path,
 ) -> SourceDocument:
@@ -89,6 +90,40 @@ def main() -> None:
         requested_items=REQUESTED_ITEMS,
     )
 
+    invalid_sections = [
+        (
+            section.item_code,
+            section.word_count,
+            MINIMUM_SECTION_WORD_COUNTS[
+                section.item_code
+            ],
+        )
+        for section in sections
+        if section.word_count
+        < MINIMUM_SECTION_WORD_COUNTS[
+            section.item_code
+        ]
+    ]
+
+    if invalid_sections:
+        failure_details = ", ".join(
+            (
+                f"Item {item_code}: "
+                f"{actual:,} words, "
+                f"minimum {minimum:,}"
+            )
+            for (
+                item_code,
+                actual,
+                minimum,
+            ) in invalid_sections
+        )
+
+        raise RuntimeError(
+            "Section extraction failed quality checks: "
+            f"{failure_details}"
+        )
+    
     output_directory = (
         settings.processed_data_directory
         / "documents"

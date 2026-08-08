@@ -178,7 +178,8 @@ def _update_stage_after_turn(
         return
 
     if (
-        completed_stage in {
+        state.turn_number >= 3
+        and completed_stage in {
             SimulationStage.THESIS_EXAMINATION,
             SimulationStage.RISK_CHALLENGE,
         }
@@ -187,8 +188,10 @@ def _update_stage_after_turn(
             or state.remaining_questions <= 2
         )
     ):
-        _change_stage(state, SimulationStage.STRESS_TEST)
-
+        _change_stage(
+            state,
+            SimulationStage.STRESS_TEST,
+        )
 
 def record_turn(
     state: SimulationState,

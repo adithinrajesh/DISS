@@ -16,6 +16,9 @@ def build_evidence_context(
         HybridSearchResult
     ],
     maximum_characters_per_chunk: int = 2_500,
+    evidence_id_aliases: (
+        dict[str, str] | None
+    ) = None,
 ) -> str:
     """
     Format retrieved chunks for grounded LLM assessment.
@@ -52,12 +55,20 @@ def build_evidence_context(
                 + "..."
             )
 
-        sections.append(
+    display_evidence_id = (
+    evidence_id_aliases.get(
+        chunk.chunk_id,
+        chunk.chunk_id,
+    )
+    if evidence_id_aliases
+    else chunk.chunk_id
+)
+    sections.append(
             "\n".join(
                 [
                     (
                         f"EVIDENCE_ID: "
-                        f"{chunk.chunk_id}"
+                        f"{display_evidence_id}"
                     ),
                     (
                         f"SEC_ITEM: "

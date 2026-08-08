@@ -121,7 +121,7 @@ def test_generator_returns_grounded_question() -> None:
             "cloud and AI infrastructure costs?"
         ),
         evidence_chunk_ids=[
-            CHUNK_ID
+            "E1"
         ],
         rationale=(
             "The learner's margin claim conflicts with "
@@ -162,8 +162,9 @@ def test_generator_returns_grounded_question() -> None:
         ],
     )
 
-    assert CHUNK_ID in (
+    assert (
         result.output.evidence_chunk_ids
+        == [CHUNK_ID]
     )
 
     assert (
@@ -179,7 +180,7 @@ def test_generator_rejects_unknown_evidence() -> None:
             "under higher infrastructure costs?"
         ),
         evidence_chunk_ids=[
-            "invented.chunk_9999"
+            "E999"
         ],
         rationale=(
             "The margin assumption requires "
@@ -199,7 +200,7 @@ def test_generator_rejects_unknown_evidence() -> None:
 
     with pytest.raises(
         QuestionGenerationError,
-        match="not supplied",
+        match="unknown evidence alias",
     ):
         generator.generate(
             next_action=(
@@ -234,7 +235,7 @@ def test_generator_rejects_exact_repeat() -> None:
     generated = GeneratedCommitteeQuestion(
         question=previous_question,
         evidence_chunk_ids=[
-            CHUNK_ID
+            "E1"
         ],
         rationale=(
             "The margin claim requires "

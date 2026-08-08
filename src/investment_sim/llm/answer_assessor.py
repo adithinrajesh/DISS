@@ -52,14 +52,16 @@ Rules:
 6. "Unsupported" means the claim could be true but is not established
    by the supplied evidence.
 
-7. Use only EVIDENCE_ID values that appear in the supplied evidence.
-   Never invent an evidence identifier.
+7. Evidence identifiers are short labels such as E1, E2, and E3.
+   Use only EVIDENCE_ID values supplied in RETRIEVED_EVIDENCE.
+   Copy those aliases exactly. Never construct, shorten, modify, or
+   invent an evidence identifier.
 
 8. Identify numerical or financial inconsistencies separately.
 
 9. Evaluate reasoning quality, not whether the learner agrees with a
-   particular investment conclusion. Buy, hold, and sell conclusions
-   can all be defensible when supported by evidence.
+   particular investment conclusion. Any permitted investment
+   recommendation can be defensible when supported by evidence.
 
 10. Do not reward verbosity. Focus on evidence use, logical reasoning,
     treatment of uncertainty, and materiality.
@@ -88,6 +90,7 @@ Rules:
 15. Set question_addressed to true only when the learner materially
     responds to the committee question. A vague or off-topic answer
     should be false even if it mentions related financial concepts.
+
 Return only the required structured assessment.
 """.strip()
 
@@ -104,6 +107,70 @@ class LearnerAnswerAssessor:
         llm_client: StructuredLLMClient,
     ) -> None:
         self.llm_client = llm_client
+
+    def _resolve_evidence_aliases(
+        self,
+        *,
+        assessment: LearnerAnswerAssessment,
+        alias_to_chunk_id: dict[str, str],
+    ) -> LearnerAnswerAssessment:
+        """Convert model-facing evidence aliases to real chunk IDs."""
+
+        def resolve(
+            evidence_ids: list[str],
+        ) -> list[str]:
+            resolved: list[str] = []
+
+            for evidence_id in evidence_ids:
+                if evidence_id not in alias_to_chunk_id:
+                    raise AnswerAssessmentError(
+                        "Assessment cited an unknown "
+                        "evidence alias: "
+                        f"{evidence_id}"
+                    )
+
+                resolved.append(
+                    alias_to_chunk_id[
+                        evidence_id
+                    ]
+                )
+
+            return resolved
+
+        resolved_claims = [
+            claim.model_copy(
+                update={
+                    "evidence_chunk_ids": resolve(
+                        claim.evidence_chunk_ids
+                    )
+                }
+            )
+            for claim in assessment.claims
+        ]
+
+        resolved_concerns = [
+            concern.model_copy(
+                update={
+                    "evidence_chunk_ids": resolve(
+                        concern.evidence_chunk_ids
+                    )
+                }
+            )
+            for concern
+            in assessment.numerical_concerns
+        ]
+
+        return assessment.model_copy(
+            update={
+                "claims": resolved_claims,
+                "numerical_concerns": (
+                    resolved_concerns
+                ),
+                "evidence_used": resolve(
+                    assessment.evidence_used
+                ),
+            }
+        )
 
     def assess(
         self,
@@ -123,6 +190,7 @@ class LearnerAnswerAssessor:
         cleaned_question = (
             committee_question.strip()
         )
+
         cleaned_answer = (
             learner_answer.strip()
         )
@@ -137,9 +205,26 @@ class LearnerAnswerAssessor:
                 "Learner answer cannot be empty."
             )
 
+        alias_to_chunk_id = {
+            f"E{index}": result.chunk.chunk_id
+            for index, result in enumerate(
+                retrieved_evidence,
+                start=1,
+            )
+        }
+
+        chunk_id_to_alias = {
+            chunk_id: alias
+            for alias, chunk_id
+            in alias_to_chunk_id.items()
+        }
+
         evidence_context = (
             build_evidence_context(
-                retrieved_evidence
+                retrieved_evidence,
+                evidence_id_aliases=(
+                    chunk_id_to_alias
+                ),
             )
         )
 
@@ -150,7 +235,8 @@ class LearnerAnswerAssessor:
 
         issue_lines = "\n".join(
             f"- {issue_id}"
-            for issue_id in material_issue_ids
+            for issue_id
+            in material_issue_ids
         )
 
         user_input = f"""
@@ -192,7 +278,14 @@ RETRIEVED_EVIDENCE:
             },
         )
 
-        assessment = result.output
+        assessment = (
+            self._resolve_evidence_aliases(
+                assessment=result.output,
+                alias_to_chunk_id=(
+                    alias_to_chunk_id
+                ),
+            )
+        )
 
         referenced_evidence_ids = set(
             assessment.evidence_used
@@ -243,4 +336,22 @@ RETRIEVED_EVIDENCE:
                 )
             )
 
-        return result
+        return StructuredLLMResult(
+            output=assessment,
+            provider=result.provider,
+            requested_model=(
+                result.requested_model
+            ),
+            resolved_model=(
+                result.resolved_model
+            ),
+            request_id=result.request_id,
+            response_id=result.response_id,
+            latency_seconds=(
+                result.latency_seconds
+            ),
+            usage=result.usage,
+            prompt_version=(
+                result.prompt_version
+            ),
+        )
