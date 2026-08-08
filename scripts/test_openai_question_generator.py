@@ -35,7 +35,6 @@ from investment_sim.schemas import (
     DenseIndexManifest,
 )
 
-
 CASE_ID = "northstar_technology_fy2025"
 
 DOCUMENT_ID = (

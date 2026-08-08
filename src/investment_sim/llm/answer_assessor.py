@@ -70,6 +70,24 @@ Rules:
 12. suggested_follow_up_focus should describe the single most valuable
     issue for the portfolio manager to challenge next.
 
+13. Score evidence_quality_score from 0 to 4:
+    0 = no meaningful evidence used by the learner
+    1 = vague or weak reference to evidence
+    2 = at least one relevant fact used
+    3 = multiple relevant facts connected to the argument
+    4 = strong, specific evidence integrated with material reasoning
+
+14. Score reasoning_depth_score from 0 to 4:
+    0 = assertion without reasoning
+    1 = basic conclusion with little explanation
+    2 = some causal reasoning but important gaps remain
+    3 = clear investment reasoning including material implications
+    4 = strong multi-step reasoning that weighs evidence,
+        uncertainty, downside, and investment implications
+
+15. Set question_addressed to true only when the learner materially
+    responds to the committee question. A vague or off-topic answer
+    should be false even if it mentions related financial concepts.
 Return only the required structured assessment.
 """.strip()
 

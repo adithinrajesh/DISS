@@ -81,6 +81,16 @@ class LearnerAnswerAssessment(BaseModel):
         default_factory=list
     )
 
+    evidence_quality_score: int = Field(
+        ge=0,
+        le=4,
+    )
+
+    reasoning_depth_score: int = Field(
+        ge=0,
+        le=4,
+    )
+
     claims: list[AssessedClaim]
 
     numerical_concerns: list[
@@ -102,6 +112,7 @@ class LearnerAnswerAssessment(BaseModel):
     )
 
     requires_follow_up: bool
+    question_addressed: bool
 
     suggested_follow_up_focus: str = Field(
         min_length=5,

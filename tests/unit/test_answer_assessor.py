@@ -75,6 +75,8 @@ def build_assessment(
         addressed_issue_ids=[
             "margin_pressure"
         ],
+        evidence_quality_score=2,
+        reasoning_depth_score=2,
         claims=[
             AssessedClaim(
                 claim=(
@@ -109,6 +111,7 @@ def build_assessment(
             evidence_id
         ],
         requires_follow_up=True,
+        question_addressed=True,
         suggested_follow_up_focus=(
             "Ask how higher infrastructure costs "
             "change the margin thesis."

@@ -73,6 +73,9 @@ def build_assessment() -> LearnerAnswerAssessment:
         addressed_issue_ids=[
             "margin_pressure"
         ],
+        evidence_quality_score=2,
+        reasoning_depth_score=2,
+        question_addressed=True,
         claims=[
             AssessedClaim(
                 claim=(
