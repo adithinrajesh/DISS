@@ -14,12 +14,47 @@ class AssessmentAdaptationError(RuntimeError):
     """Raised when an LLM assessment cannot enter the state engine."""
 
 
-def _unique(values: list[str]) -> list[str]:
+LLM_TO_ENGINE_CLAIM_STATUS: dict[str, ClaimStatus] = {
+    "supported": ClaimStatus.SUPPORTED,
+    "partially_supported": ClaimStatus.PARTIALLY_SUPPORTED,
+    "unsupported": ClaimStatus.UNSUPPORTED,
+    "contradicted": ClaimStatus.CONTRADICTED,
+    "not_verifiable": ClaimStatus.NOT_CHECKABLE,
+    "not_checkable": ClaimStatus.NOT_CHECKABLE,
+}
+
+
+def _unique(
+    values: list[str],
+) -> list[str]:
     """Return values in original order without duplicates."""
 
     return list(
         dict.fromkeys(values)
     )
+
+
+def _adapt_claim_status(
+    status: str,
+) -> ClaimStatus:
+    """
+    Translate the LLM-facing claim vocabulary into the
+    deterministic simulation engine vocabulary.
+
+    The LLM assessment contract uses "not_verifiable", while the
+    engine's canonical ClaimStatus value is "not_checkable".
+    """
+
+    try:
+        return LLM_TO_ENGINE_CLAIM_STATUS[
+            status
+        ]
+
+    except KeyError as error:
+        raise AssessmentAdaptationError(
+            "Unknown LLM claim assessment status: "
+            f"{status!r}"
+        ) from error
 
 
 def _build_claim_assessment(
@@ -35,7 +70,10 @@ def _build_claim_assessment(
     differences while still validating the final Pydantic object.
     """
 
-    candidate_values: dict[str, object] = {
+    candidate_values: dict[
+        str,
+        object,
+    ] = {
         "claim": claim_text,
         "claim_text": claim_text,
         "status": status,
@@ -46,9 +84,13 @@ def _build_claim_assessment(
     }
 
     payload = {
-        field_name: candidate_values[field_name]
-        for field_name in ClaimAssessment.model_fields
-        if field_name in candidate_values
+        field_name: candidate_values[
+            field_name
+        ]
+        for field_name
+        in ClaimAssessment.model_fields
+        if field_name
+        in candidate_values
     }
 
     required_missing = [
@@ -57,14 +99,18 @@ def _build_claim_assessment(
         in ClaimAssessment.model_fields.items()
         if (
             field.is_required()
-            and field_name not in payload
+            and field_name
+            not in payload
         )
     ]
 
     if required_missing:
         raise AssessmentAdaptationError(
-            "ClaimAssessment has unmapped required fields: "
-            + ", ".join(required_missing)
+            "ClaimAssessment has unmapped "
+            "required fields: "
+            + ", ".join(
+                required_missing
+            )
         )
 
     return ClaimAssessment.model_validate(
@@ -75,12 +121,15 @@ def _build_claim_assessment(
 def adapt_llm_assessment(
     assessment: LearnerAnswerAssessment,
 ) -> AnswerAssessment:
-    """Convert the richer LLM result into the existing engine schema."""
+    """
+    Convert the richer LLM result into the existing
+    deterministic engine schema.
+    """
 
     claims = [
         _build_claim_assessment(
             claim_text=claim.claim,
-            status=ClaimStatus(
+            status=_adapt_claim_status(
                 claim.status
             ),
             evidence_ids=(
@@ -90,14 +139,16 @@ def adapt_llm_assessment(
                 claim.explanation
             ),
         )
-        for claim in assessment.claims
+        for claim
+        in assessment.claims
     ]
 
     cited_evidence_ids = _unique(
         assessment.evidence_used
         + [
             evidence_id
-            for claim in assessment.claims
+            for claim
+            in assessment.claims
             for evidence_id
             in claim.evidence_chunk_ids
         ]
@@ -112,14 +163,18 @@ def adapt_llm_assessment(
 
     unsupported_claims = [
         claim.claim
-        for claim in assessment.claims
-        if claim.status == "unsupported"
+        for claim
+        in assessment.claims
+        if claim.status
+        == "unsupported"
     ]
 
     contradicted_claims = [
         claim.claim
-        for claim in assessment.claims
-        if claim.status == "contradicted"
+        for claim
+        in assessment.claims
+        if claim.status
+        == "contradicted"
     ]
 
     numerical_errors = [
@@ -127,16 +182,21 @@ def adapt_llm_assessment(
             f"{concern.learner_statement}: "
             f"{concern.concern}"
         )
-        for concern in assessment.numerical_concerns
-        if concern.severity in {
+        for concern
+        in assessment.numerical_concerns
+        if concern.severity
+        in {
             "medium",
             "high",
         }
     ]
 
-    candidate_values: dict[str, object] = {
+    candidate_values: dict[
+        str,
+        object,
+    ] = {
         "question_addressed": (
-        assessment.question_addressed
+            assessment.question_addressed
         ),
         "claims": claims,
         "issues_addressed": (
@@ -184,9 +244,13 @@ def adapt_llm_assessment(
     }
 
     payload = {
-        field_name: candidate_values[field_name]
-        for field_name in AnswerAssessment.model_fields
-        if field_name in candidate_values
+        field_name: candidate_values[
+            field_name
+        ]
+        for field_name
+        in AnswerAssessment.model_fields
+        if field_name
+        in candidate_values
     }
 
     required_missing = [
@@ -195,14 +259,18 @@ def adapt_llm_assessment(
         in AnswerAssessment.model_fields.items()
         if (
             field.is_required()
-            and field_name not in payload
+            and field_name
+            not in payload
         )
     ]
 
     if required_missing:
         raise AssessmentAdaptationError(
-            "AnswerAssessment has unmapped required fields: "
-            + ", ".join(required_missing)
+            "AnswerAssessment has unmapped "
+            "required fields: "
+            + ", ".join(
+                required_missing
+            )
         )
 
     return AnswerAssessment.model_validate(

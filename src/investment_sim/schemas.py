@@ -514,6 +514,7 @@ class DenseIndexManifest(BaseModel):
             )
 
         return self
+    
 
 
 class DenseSearchResult(BaseModel):

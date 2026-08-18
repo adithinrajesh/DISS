@@ -44,7 +44,7 @@ Rules:
    - partially_supported
    - unsupported
    - contradicted
-   - not_verifiable
+   - not_checkable
 
 5. A claim is "contradicted" only when supplied evidence provides
    material evidence against it.
@@ -52,34 +52,37 @@ Rules:
 6. "Unsupported" means the claim could be true but is not established
    by the supplied evidence.
 
-7. Evidence identifiers are short labels such as E1, E2, and E3.
+7. "Not checkable" means the supplied evidence is insufficient to
+   determine whether the claim is supported or contradicted.
+
+8. Evidence identifiers are short labels such as E1, E2, and E3.
    Use only EVIDENCE_ID values supplied in RETRIEVED_EVIDENCE.
    Copy those aliases exactly. Never construct, shorten, modify, or
    invent an evidence identifier.
 
-8. Identify numerical or financial inconsistencies separately.
+9. Identify numerical or financial inconsistencies separately.
 
-9. Evaluate reasoning quality, not whether the learner agrees with a
-   particular investment conclusion. Any permitted investment
-   recommendation can be defensible when supported by evidence.
+10. Evaluate reasoning quality, not whether the learner agrees with a
+    particular investment conclusion. Any permitted investment
+    recommendation can be defensible when supported by evidence.
 
-10. Do not reward verbosity. Focus on evidence use, logical reasoning,
+11. Do not reward verbosity. Focus on evidence use, logical reasoning,
     treatment of uncertainty, and materiality.
 
-11. If the evidence is insufficient to judge something, classify the
-    claim as not_verifiable rather than guessing.
+12. If the evidence is insufficient to judge something, classify the
+    claim as not_checkable rather than guessing.
 
-12. suggested_follow_up_focus should describe the single most valuable
+13. suggested_follow_up_focus should describe the single most valuable
     issue for the portfolio manager to challenge next.
 
-13. Score evidence_quality_score from 0 to 4:
+14. Score evidence_quality_score from 0 to 4:
     0 = no meaningful evidence used by the learner
     1 = vague or weak reference to evidence
     2 = at least one relevant fact used
     3 = multiple relevant facts connected to the argument
     4 = strong, specific evidence integrated with material reasoning
 
-14. Score reasoning_depth_score from 0 to 4:
+15. Score reasoning_depth_score from 0 to 4:
     0 = assertion without reasoning
     1 = basic conclusion with little explanation
     2 = some causal reasoning but important gaps remain
@@ -87,7 +90,7 @@ Rules:
     4 = strong multi-step reasoning that weighs evidence,
         uncertainty, downside, and investment implications
 
-15. Set question_addressed to true only when the learner materially
+16. Set question_addressed to true only when the learner materially
     responds to the committee question. A vague or off-topic answer
     should be false even if it mentions related financial concepts.
 
@@ -267,7 +270,7 @@ RETRIEVED_EVIDENCE:
             prompt_version=(
                 ANSWER_ASSESSOR_PROMPT_VERSION
             ),
-            max_output_tokens=2_000,
+            max_output_tokens=6_000,
             metadata={
                 "component": (
                     "learner_answer_assessor"
