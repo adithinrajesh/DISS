@@ -23,6 +23,13 @@ MICROSOFT_FY2025_PERIOD_START = (
     "2024-07-01"
 )
 
+MICROSOFT_FY2024_PERIOD_END = (
+    "2024-06-30"
+)
+
+MICROSOFT_FY2024_PERIOD_START = (
+    "2023-07-01"
+)
 
 class FinancialFact(BaseModel):
     """One provenance-preserved structured financial fact."""
@@ -376,6 +383,30 @@ def select_first_available_concept(
         + ", ".join(failures)
     )
 
+def select_instant_filing_fact(
+    *,
+    payload: dict[str, Any],
+    concepts: list[str],
+    label: str,
+    accession: str,
+    expected_end: str,
+    unit: str = "USD",
+) -> FinancialFact:
+    """
+    Select an instant balance-sheet fact from the frozen filing.
+
+    Instant facts have an end date but no reporting-period start date.
+    """
+
+    return select_first_available_concept(
+        payload=payload,
+        concepts=concepts,
+        label=label,
+        accession=accession,
+        expected_end=expected_end,
+        expected_start=None,
+        unit=unit,
+    )
 
 def derive_free_cash_flow(
     *,
@@ -447,143 +478,158 @@ def derive_free_cash_flow(
 def build_microsoft_fy2025_fact_set(
     payload: dict[str, Any],
 ) -> FinancialFactSet:
-    """Extract the core FY2025 facts needed by Northstar."""
+    """
+    Extract the frozen FY2025 Northstar structured fact set.
 
-    common_arguments = {
+    Includes:
+    - core income-statement and cash-flow facts
+    - balance-sheet facts required by the ML risk model
+    - FY2024 comparative revenue for revenue-growth calculation
+    - derived free cash flow
+    """
+
+    fy2025_duration_arguments = {
         "payload": payload,
-        "accession": (
-            MICROSOFT_FY2025_ACCESSION
-        ),
-        "expected_end": (
-            MICROSOFT_FY2025_PERIOD_END
-        ),
-        "expected_start": (
-            MICROSOFT_FY2025_PERIOD_START
-        ),
+        "accession": MICROSOFT_FY2025_ACCESSION,
+        "expected_end": MICROSOFT_FY2025_PERIOD_END,
+        "expected_start": MICROSOFT_FY2025_PERIOD_START,
     }
 
-    revenue = (
-        select_first_available_concept(
-            **common_arguments,
-            label="Revenue",
-            concepts=[
-                (
-                    "RevenueFromContractWithCustomer"
-                    "ExcludingAssessedTax"
-                ),
-                "Revenues",
-            ],
-        )
+    revenue = select_first_available_concept(
+        **fy2025_duration_arguments,
+        label="Revenue",
+        concepts=[
+            "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "Revenues",
+        ],
     )
 
-    gross_profit = (
-        select_first_available_concept(
-            **common_arguments,
-            label="Gross profit",
-            concepts=[
-                "GrossProfit",
-            ],
-        )
+    gross_profit = select_first_available_concept(
+        **fy2025_duration_arguments,
+        label="Gross profit",
+        concepts=[
+            "GrossProfit",
+        ],
     )
 
-    operating_income = (
-        select_first_available_concept(
-            **common_arguments,
-            label="Operating income",
-            concepts=[
-                "OperatingIncomeLoss",
-            ],
-        )
+    operating_income = select_first_available_concept(
+        **fy2025_duration_arguments,
+        label="Operating income",
+        concepts=[
+            "OperatingIncomeLoss",
+        ],
     )
 
-    net_income = (
-        select_first_available_concept(
-            **common_arguments,
-            label="Net income",
-            concepts=[
-                "NetIncomeLoss",
-                "ProfitLoss",
-            ],
-        )
+    net_income = select_first_available_concept(
+        **fy2025_duration_arguments,
+        label="Net income",
+        concepts=[
+            "NetIncomeLoss",
+            "ProfitLoss",
+        ],
     )
 
-    operating_cash_flow = (
-        select_first_available_concept(
-            **common_arguments,
-            label=(
-                "Net cash provided by "
-                "operating activities"
-            ),
-            concepts=[
-                (
-                    "NetCashProvidedByUsedIn"
-                    "OperatingActivities"
-                ),
-            ],
-        )
+    operating_cash_flow = select_first_available_concept(
+        **fy2025_duration_arguments,
+        label="Net cash provided by operating activities",
+        concepts=[
+            "NetCashProvidedByUsedInOperatingActivities",
+        ],
     )
 
-    capital_expenditure = (
-        select_first_available_concept(
-            **common_arguments,
-            label=(
-                "Capital expenditure"
-            ),
-            concepts=[
-                (
-                    "PaymentsToAcquireProperty"
-                    "PlantAndEquipment"
-                ),
-                (
-                    "PaymentsForAdditionsTo"
-                    "PropertyPlantAndEquipment"
-                ),
-            ],
-        )
+    capital_expenditure = select_first_available_concept(
+        **fy2025_duration_arguments,
+        label="Capital expenditure",
+        concepts=[
+            "PaymentsToAcquirePropertyPlantAndEquipment",
+            "PaymentsForAdditionsToPropertyPlantAndEquipment",
+        ],
     )
 
-    free_cash_flow = (
-        derive_free_cash_flow(
-            operating_cash_flow=(
-                operating_cash_flow
-            ),
-            capital_expenditure=(
-                capital_expenditure
-            ),
-        )
+    previous_revenue = select_first_available_concept(
+        payload=payload,
+        accession=MICROSOFT_FY2025_ACCESSION,
+        expected_end=MICROSOFT_FY2024_PERIOD_END,
+        expected_start=MICROSOFT_FY2024_PERIOD_START,
+        label="Revenue FY2024",
+        concepts=[
+            "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "Revenues",
+        ],
+    )
+
+    current_assets = select_instant_filing_fact(
+        payload=payload,
+        accession=MICROSOFT_FY2025_ACCESSION,
+        expected_end=MICROSOFT_FY2025_PERIOD_END,
+        label="Current assets",
+        concepts=[
+            "AssetsCurrent",
+        ],
+    )
+
+    current_liabilities = select_instant_filing_fact(
+        payload=payload,
+        accession=MICROSOFT_FY2025_ACCESSION,
+        expected_end=MICROSOFT_FY2025_PERIOD_END,
+        label="Current liabilities",
+        concepts=[
+            "LiabilitiesCurrent",
+        ],
+    )
+
+    total_assets = select_instant_filing_fact(
+        payload=payload,
+        accession=MICROSOFT_FY2025_ACCESSION,
+        expected_end=MICROSOFT_FY2025_PERIOD_END,
+        label="Total assets",
+        concepts=[
+            "Assets",
+        ],
+    )
+
+    total_liabilities = select_instant_filing_fact(
+        payload=payload,
+        accession=MICROSOFT_FY2025_ACCESSION,
+        expected_end=MICROSOFT_FY2025_PERIOD_END,
+        label="Total liabilities",
+        concepts=[
+            "Liabilities",
+        ],
+    )
+
+    free_cash_flow = derive_free_cash_flow(
+        operating_cash_flow=operating_cash_flow,
+        capital_expenditure=capital_expenditure,
     )
 
     facts = [
         revenue,
+        previous_revenue,
         gross_profit,
         operating_income,
         net_income,
         operating_cash_flow,
         capital_expenditure,
         free_cash_flow,
+        current_assets,
+        current_liabilities,
+        total_assets,
+        total_liabilities,
     ]
 
     return FinancialFactSet(
-        case_id=(
-            "northstar_technology_fy2025"
-        ),
-        company_name=(
-            "Microsoft Corporation"
-        ),
+        case_id="northstar_technology_fy2025",
+        company_name="Microsoft Corporation",
         cik=MICROSOFT_CIK,
-        accession=(
-            MICROSOFT_FY2025_ACCESSION
-        ),
+        accession=MICROSOFT_FY2025_ACCESSION,
         filing_date="2025-07-30",
-        period_end=(
-            MICROSOFT_FY2025_PERIOD_END
-        ),
+        period_end=MICROSOFT_FY2025_PERIOD_END,
         source_url=companyfacts_url(
             MICROSOFT_CIK
         ),
         facts=facts,
     )
-
 
 def load_sec_user_agent(
     project_root: Path,

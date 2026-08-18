@@ -1,0 +1,13 @@
+{
+  "threshold": 0.91,
+  "roc_auc": 0.9106909270661341,
+  "pr_auc": 0.04108489226717741,
+  "precision": 0.05765485001947799,
+  "recall": 0.24183006535947713,
+  "f1": 0.09311104120792701,
+  "brier_score": 0.10689368844032288,
+  "true_negative": 196270,
+  "false_positive": 2419,
+  "false_negative": 464,
+  "true_positive": 148
+}

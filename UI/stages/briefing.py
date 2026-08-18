@@ -7,6 +7,9 @@ from UI.components import (
     render_material_issues,
     render_structured_facts,
 )
+from UI.risk_signal import (
+    render_quantitative_risk_signal,
+)
 
 
 def render_briefing(
@@ -122,6 +125,10 @@ def render_briefing(
 
     render_structured_facts(
         backend.fact_set
+    )
+
+    render_quantitative_risk_signal(
+        backend
     )
 
     st.html(

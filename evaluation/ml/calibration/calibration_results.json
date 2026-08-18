@@ -1,0 +1,62 @@
+{
+  "validation": {
+    "raw": {
+      "threshold": 0.5,
+      "roc_auc": 0.9093770096699083,
+      "pr_auc": 0.04279625923933485,
+      "precision": 0.019123189843285062,
+      "recall": 0.7888707037643208,
+      "f1": 0.037341183762008054,
+      "brier_score": 0.10565324127674103,
+      "true_negative": 173966,
+      "false_positive": 24723,
+      "false_negative": 129,
+      "true_positive": 482
+    },
+    "calibrated": {
+      "threshold": 0.05,
+      "roc_auc": 0.9093770096699083,
+      "pr_auc": 0.04279625923933485,
+      "precision": 0.06149388280746942,
+      "recall": 0.31260229132569556,
+      "f1": 0.1027710519235943,
+      "brier_score": 0.002973564734968822,
+      "true_negative": 195774,
+      "false_positive": 2915,
+      "false_negative": 420,
+      "true_positive": 191
+    }
+  },
+  "test": {
+    "raw": {
+      "threshold": 0.5,
+      "roc_auc": 0.9106909270661341,
+      "pr_auc": 0.04108489226717741,
+      "precision": 0.01944357855361596,
+      "recall": 0.815359477124183,
+      "f1": 0.03798142791901355,
+      "brier_score": 0.10689368844032288,
+      "true_negative": 173524,
+      "false_positive": 25165,
+      "false_negative": 113,
+      "true_positive": 499
+    },
+    "calibrated": {
+      "threshold": 0.05,
+      "roc_auc": 0.9106909270661341,
+      "pr_auc": 0.04108489226717741,
+      "precision": 0.0576036866359447,
+      "recall": 0.28594771241830064,
+      "f1": 0.0958904109589041,
+      "brier_score": 0.0029812706678240277,
+      "true_negative": 195826,
+      "false_positive": 2863,
+      "false_negative": 437,
+      "true_positive": 175
+    }
+  },
+  "mean_raw_test_probability": 0.2523643970489502,
+  "mean_calibrated_test_probability": 0.0031253681231259486,
+  "observed_test_prevalence": 0.0030707322090707022,
+  "calibrated_threshold": 0.05
+}

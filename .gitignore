@@ -34,3 +34,6 @@ logs/
 evaluation/logs/
 
 evaluation/sessions/
+
+data/ml/raw/
+data/ml/processed/

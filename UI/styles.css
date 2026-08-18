@@ -2223,3 +2223,246 @@ details[open] > div {
     background: var(--ns-surface-2) !important;
     color: var(--ns-text-soft) !important;
 }
+
+
+/* =========================================================
+   QUANTITATIVE RISK SIGNAL
+   ========================================================= */
+
+.ns-risk-section {
+    margin-top: 34px;
+}
+
+
+.ns-risk-signal {
+    overflow: hidden;
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius);
+    background: var(--ns-surface-2);
+}
+
+
+.ns-risk-signal-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 14px 16px 13px 16px;
+    border-bottom: 1px solid var(--ns-border-soft);
+}
+
+
+.ns-risk-level-label,
+.ns-risk-driver-label {
+    color: var(--ns-muted);
+    font-size: 0.59rem;
+    font-weight: 730;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+}
+
+
+.ns-risk-level {
+    margin-top: 4px;
+    color: var(--ns-success);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+
+.ns-risk-scope {
+    color: var(--ns-muted);
+    font-size: 0.67rem;
+    font-weight: 600;
+}
+
+
+.ns-risk-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--ns-border-soft);
+}
+
+
+.ns-risk-metric {
+    min-height: 76px;
+    padding: 13px 16px;
+    border-right: 1px solid var(--ns-border-soft);
+}
+
+
+.ns-risk-metric:last-child {
+    border-right: 0;
+}
+
+
+.ns-risk-metric span {
+    display: block;
+    color: var(--ns-muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+
+.ns-risk-metric strong {
+    display: block;
+    margin-top: 6px;
+    color: var(--ns-text);
+    font-size: 1.18rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+
+.ns-risk-drivers {
+    padding: 14px 16px 13px 16px;
+}
+
+
+.ns-risk-driver-copy {
+    max-width: 720px;
+    margin-top: 5px;
+    color: var(--ns-muted);
+    font-size: 0.67rem;
+    line-height: 1.48;
+}
+
+
+.ns-risk-drivers ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 28px;
+    margin: 11px 0 0 0;
+    padding-left: 18px;
+}
+
+
+.ns-risk-drivers li {
+    margin: 0;
+    color: var(--ns-text-soft);
+    font-size: 0.71rem;
+    line-height: 1.48;
+}
+
+
+.ns-risk-disclaimer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--ns-border-soft);
+    background: var(--ns-accent-soft);
+    color: #294b5b;
+    font-size: 0.68rem;
+    font-weight: 620;
+    line-height: 1.45;
+}
+
+
+.st-key-quant_risk_model_details {
+    margin-top: 8px;
+}
+
+
+.st-key-quant_risk_model_details
+[data-testid="stExpander"] {
+    border: 1px solid var(--ns-border-soft) !important;
+    border-radius: var(--ns-radius) !important;
+    background: var(--ns-surface-2) !important;
+    box-shadow: none !important;
+}
+
+
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details > summary,
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details[open] > summary,
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details > summary:hover,
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details > summary:focus,
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details > summary:active {
+    min-height: 36px !important;
+    background: var(--ns-surface) !important;
+    color: var(--ns-text-soft) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details > summary *,
+.st-key-quant_risk_model_details
+[data-testid="stExpander"]
+details[open] > summary * {
+    color: var(--ns-text-soft) !important;
+    -webkit-text-fill-color: var(--ns-text-soft) !important;
+}
+
+
+.ns-risk-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--ns-border-soft);
+}
+
+
+.ns-risk-details > div {
+    min-height: 54px;
+    padding: 10px 12px;
+    border-right: 1px solid var(--ns-border-soft);
+    border-bottom: 1px solid var(--ns-border-soft);
+}
+
+
+.ns-risk-details > div:nth-child(2n) {
+    border-right: 0;
+}
+
+
+.ns-risk-details span {
+    display: block;
+    color: var(--ns-muted);
+    font-size: 0.61rem;
+    font-weight: 600;
+}
+
+
+.ns-risk-details strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--ns-text);
+    font-size: 0.72rem;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+
+@media (max-width: 760px) {
+    .ns-risk-metrics,
+    .ns-risk-drivers ul,
+    .ns-risk-details {
+        grid-template-columns: 1fr;
+    }
+
+    .ns-risk-metric,
+    .ns-risk-details > div {
+        border-right: 0;
+        border-bottom: 1px solid var(--ns-border-soft);
+    }
+
+    .ns-risk-signal-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+}
