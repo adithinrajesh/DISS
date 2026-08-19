@@ -11,7 +11,6 @@ from investment_sim.simulation.debrief import (
 from investment_sim.simulation.state_engine import (
     submit_final_recommendation,
 )
-
 from UI.components import (
     decision_options,
     enum_value,
@@ -147,34 +146,33 @@ def render_final_recommendation(
         gap="large",
     )
 
-    with left:
-        with st.container(
-            key="final_form_surface"
-        ):
-            render_current_question(
-                prompt
-            )
+    with left, st.container(
+        key="final_form_surface"
+    ):
+        render_current_question(
+            prompt
+        )
 
-            options = (
-                decision_options()
+        options = (
+            decision_options()
+        )
+        initial_decision = (
+            enum_value(
+                initial.decision
             )
-            initial_decision = (
-                enum_value(
-                    initial.decision
+        )
+
+        try:
+            decision_index = (
+                options.index(
+                    initial_decision
                 )
             )
+        except ValueError:
+            decision_index = 0
 
-            try:
-                decision_index = (
-                    options.index(
-                        initial_decision
-                    )
-                )
-            except ValueError:
-                decision_index = 0
-
-            st.html(
-                """
+        st.html(
+            """
                 <div class="ns-form-section-title">
                     Final investment decision
                 </div>
@@ -182,114 +180,113 @@ def render_final_recommendation(
                     Select one permitted committee recommendation.
                 </div>
                 """
-            )
+        )
 
-            decision = st.radio(
-                "Final investment decision",
-                options=options,
-                index=decision_index,
-                format_func=readable,
-                label_visibility="collapsed",
-                key="final_decision_input",
-            )
+        decision = st.radio(
+            "Final investment decision",
+            options=options,
+            index=decision_index,
+            format_func=readable,
+            label_visibility="collapsed",
+            key="final_decision_input",
+        )
 
-            thesis = st.text_area(
-                "Final thesis",
-                value=initial.thesis,
+        thesis = st.text_area(
+            "Final thesis",
+            value=initial.thesis,
+            height=145,
+            key="final_thesis_input",
+        )
+
+        supporting_claims = (
+            st.text_area(
+                "Supporting claims",
+                value="\n".join(
+                    initial.supporting_claims
+                ),
                 height=145,
-                key="final_thesis_input",
+                help=(
+                    "One supporting claim per line."
+                ),
+                key=(
+                    "final_supporting_claims_input"
+                ),
             )
+        )
 
-            supporting_claims = (
-                st.text_area(
-                    "Supporting claims",
-                    value="\n".join(
-                        initial.supporting_claims
-                    ),
-                    height=145,
-                    help=(
-                        "One supporting claim per line."
-                    ),
-                    key=(
-                        "final_supporting_claims_input"
-                    ),
-                )
-            )
+        material_risk = st.text_area(
+            "Principal remaining risk",
+            value=initial.material_risk,
+            height=120,
+            key="final_risk_input",
+        )
 
-            material_risk = st.text_area(
-                "Principal remaining risk",
-                value=initial.material_risk,
-                height=120,
-                key="final_risk_input",
-            )
-
-            unresolved_uncertainty = (
-                st.text_area(
-                    "Remaining uncertainty",
-                    value=(
-                        initial
-                        .unresolved_uncertainty
-                    ),
-                    height=120,
-                    key=(
-                        "final_uncertainty_input"
-                    ),
-                )
-            )
-
-            confidence = st.slider(
-                "Final confidence",
-                min_value=0,
-                max_value=100,
+        unresolved_uncertainty = (
+            st.text_area(
+                "Remaining uncertainty",
                 value=(
-                    initial.confidence
+                    initial
+                    .unresolved_uncertainty
                 ),
+                height=120,
                 key=(
-                    "final_confidence_input"
+                    "final_uncertainty_input"
                 ),
             )
+        )
 
-            can_submit = all(
-                [
-                    decision is not None,
-                    len(
-                        thesis.strip()
-                    ) >= 20,
-                    _has_claim(
-                        supporting_claims
-                    ),
-                    len(
-                        material_risk.strip()
-                    ) >= 10,
-                    len(
-                        unresolved_uncertainty.strip()
-                    ) >= 10,
-                ]
+        confidence = st.slider(
+            "Final confidence",
+            min_value=0,
+            max_value=100,
+            value=(
+                initial.confidence
+            ),
+            key=(
+                "final_confidence_input"
+            ),
+        )
+
+        can_submit = all(
+            [
+                decision is not None,
+                len(
+                    thesis.strip()
+                ) >= 20,
+                _has_claim(
+                    supporting_claims
+                ),
+                len(
+                    material_risk.strip()
+                ) >= 10,
+                len(
+                    unresolved_uncertainty.strip()
+                ) >= 10,
+            ]
+        )
+
+        if not can_submit:
+            st.caption(
+                "Complete all recommendation fields "
+                "to enable submission."
             )
 
-            if not can_submit:
-                st.caption(
-                    "Complete all recommendation fields "
-                    "to enable submission."
-                )
+        submitted = st.button(
+            "Commit revised view",
+            type="primary",
+            disabled=(
+                not can_submit
+            ),
+            key=(
+                "submit_revised_view"
+            ),
+        )
 
-            submitted = st.button(
-                "Commit revised view",
-                type="primary",
-                disabled=(
-                    not can_submit
-                ),
-                key=(
-                    "submit_revised_view"
-                ),
-            )
-
-    with right:
-        with st.container(
-            key="final_reference_surface"
-        ):
-            st.html(
-                """
+    with right, st.container(
+        key="final_reference_surface"
+    ):
+        st.html(
+            """
                 <div class="ns-eyebrow">
                     BEFORE THE ROOM
                 </div>
@@ -302,13 +299,13 @@ def render_final_recommendation(
                     the committee evidence warrants it.
                 </p>
                 """
-            )
+        )
 
-            render_recommendation_summary(
-                initial,
-                title="Initial view",
-                compact=True,
-            )
+        render_recommendation_summary(
+            initial,
+            title="Initial view",
+            compact=True,
+        )
 
     if submitted:
         try:

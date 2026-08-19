@@ -20,7 +20,6 @@ from investment_sim.ml.train import (
     train_xgboost,
 )
 
-
 DATA_PATH = Path("data/ml/raw/company_years_h2.parquet")
 OUTPUT_DIR = Path("evaluation/ml/xgboost_baseline")
 

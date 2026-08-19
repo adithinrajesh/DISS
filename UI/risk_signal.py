@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import inspect
+from dataclasses import dataclass
 from typing import Any
 
 import streamlit as st
@@ -735,13 +735,12 @@ def render_quantitative_risk_signal(
 
     with st.container(
         key="quant_risk_model_details"
+    ), st.expander(
+        "Model details",
+        expanded=False,
     ):
-        with st.expander(
-            "Model details",
-            expanded=False,
-        ):
-            st.html(
-                f"""
+        st.html(
+            f"""
                 <div class="ns-risk-details">
                     <div>
                         <span>Model</span>
@@ -775,10 +774,10 @@ def render_quantitative_risk_signal(
                         <span>Benchmark prevalence</span>
                         <strong>
                             {_format_percentage(
-                                signal.benchmark_prevalence
-                            )}
+                            signal.benchmark_prevalence
+                        )}
                         </strong>
                     </div>
                 </div>
                 """
-            )
+        )

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import html
 import hashlib
+import html
 import re
 import textwrap
 from collections.abc import Iterable
@@ -1114,9 +1114,7 @@ def render_source_material(
             digest = hashlib.sha1(
                 (
                     f"{chunk_id}|{rank}"
-                ).encode(
-                    "utf-8"
-                )
+                ).encode()
             ).hexdigest()[:10]
 
             section_label = (
@@ -1136,12 +1134,11 @@ def render_source_material(
                 )
             )
 
-            with columns[offset]:
-                with st.container(
-                    key=f"source_tile_{digest}"
-                ):
-                    st.html(
-                        f"""
+            with columns[offset], st.container(
+                key=f"source_tile_{digest}"
+            ):
+                st.html(
+                    f"""
                         <article class="ns-source-tile-content">
                             <div class="ns-source-tile-top">
                                 <span>
@@ -1169,23 +1166,23 @@ def render_source_material(
                             </div>
                         </article>
                         """
-                    )
+                )
 
-                    if st.button(
-                        (
-                            "Hide full passage"
-                            if is_open
-                            else "View full passage"
-                        ),
-                        key=(
-                            f"source_passage_button_{digest}"
-                        ),
-                        use_container_width=True,
-                    ):
-                        st.session_state[
-                            open_key
-                        ] = not is_open
-                        st.rerun()
+                if st.button(
+                    (
+                        "Hide full passage"
+                        if is_open
+                        else "View full passage"
+                    ),
+                    key=(
+                        f"source_passage_button_{digest}"
+                    ),
+                    use_container_width=True,
+                ):
+                    st.session_state[
+                        open_key
+                    ] = not is_open
+                    st.rerun()
 
             if is_open:
                 open_passages.append(

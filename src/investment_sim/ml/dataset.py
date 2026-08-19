@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pandas as pd
 
-
 FEATURE_COLUMNS = [
     "Current_assets/short_term_liabilities",
     "Working_capital/total_assets",

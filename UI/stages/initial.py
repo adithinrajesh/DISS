@@ -8,7 +8,6 @@ from investment_sim.simulation.state_engine import (
     create_session,
     submit_initial_recommendation,
 )
-
 from UI.components import (
     decision_options,
     readable,
@@ -134,12 +133,11 @@ def render_initial_recommendation(
         gap="large",
     )
 
-    with left:
-        with st.container(
-            key="initial_form_surface"
-        ):
-            st.html(
-                """
+    with left, st.container(
+        key="initial_form_surface"
+    ):
+        st.html(
+            """
                 <div class="ns-form-section-title">
                     Investment decision
                 </div>
@@ -147,114 +145,113 @@ def render_initial_recommendation(
                     Select one permitted committee recommendation.
                 </div>
                 """
-            )
+        )
 
-            decision = st.radio(
-                "Investment decision",
-                options=(
-                    decision_options()
-                ),
-                index=None,
-                format_func=readable,
-                label_visibility="collapsed",
-                key="initial_decision_input",
-            )
+        decision = st.radio(
+            "Investment decision",
+            options=(
+                decision_options()
+            ),
+            index=None,
+            format_func=readable,
+            label_visibility="collapsed",
+            key="initial_decision_input",
+        )
 
-            thesis = st.text_area(
-                "Core thesis",
+        thesis = st.text_area(
+            "Core thesis",
+            height=145,
+            placeholder=(
+                "State the central investment argument "
+                "and why it is decision-relevant."
+            ),
+            key="initial_thesis_input",
+        )
+
+        supporting_claims = (
+            st.text_area(
+                "Supporting claims",
                 height=145,
                 placeholder=(
-                    "State the central investment argument "
-                    "and why it is decision-relevant."
-                ),
-                key="initial_thesis_input",
-            )
-
-            supporting_claims = (
-                st.text_area(
-                    "Supporting claims",
-                    height=145,
-                    placeholder=(
-                        "Enter one supporting claim per line."
-                    ),
-                    key=(
-                        "initial_supporting_claims_input"
-                    ),
-                )
-            )
-
-            material_risk = st.text_area(
-                "Principal risk",
-                height=120,
-                placeholder=(
-                    "What could materially weaken "
-                    "or invalidate the thesis?"
-                ),
-                key="initial_risk_input",
-            )
-
-            unresolved_uncertainty = (
-                st.text_area(
-                    "Unresolved uncertainty",
-                    height=120,
-                    placeholder=(
-                        "What important question "
-                        "remains unanswered?"
-                    ),
-                    key=(
-                        "initial_uncertainty_input"
-                    ),
-                )
-            )
-
-            confidence = st.slider(
-                "Confidence",
-                min_value=0,
-                max_value=100,
-                value=65,
-                key="initial_confidence_input",
-            )
-
-            can_submit = all(
-                [
-                    decision is not None,
-                    len(
-                        thesis.strip()
-                    ) >= 20,
-                    _has_claim(
-                        supporting_claims
-                    ),
-                    len(
-                        material_risk.strip()
-                    ) >= 10,
-                    len(
-                        unresolved_uncertainty.strip()
-                    ) >= 10,
-                ]
-            )
-
-            if not can_submit:
-                st.caption(
-                    "Complete all recommendation fields "
-                    "to enable submission."
-                )
-
-            submitted = st.button(
-                "Submit initial view",
-                type="primary",
-                disabled=(
-                    not can_submit
+                    "Enter one supporting claim per line."
                 ),
                 key=(
-                    "submit_initial_view"
+                    "initial_supporting_claims_input"
                 ),
             )
+        )
 
-    with right:
-        with st.container(
-            key="initial_guidance_surface"
-        ):
-            _render_guidance()
+        material_risk = st.text_area(
+            "Principal risk",
+            height=120,
+            placeholder=(
+                "What could materially weaken "
+                "or invalidate the thesis?"
+            ),
+            key="initial_risk_input",
+        )
+
+        unresolved_uncertainty = (
+            st.text_area(
+                "Unresolved uncertainty",
+                height=120,
+                placeholder=(
+                    "What important question "
+                    "remains unanswered?"
+                ),
+                key=(
+                    "initial_uncertainty_input"
+                ),
+            )
+        )
+
+        confidence = st.slider(
+            "Confidence",
+            min_value=0,
+            max_value=100,
+            value=65,
+            key="initial_confidence_input",
+        )
+
+        can_submit = all(
+            [
+                decision is not None,
+                len(
+                    thesis.strip()
+                ) >= 20,
+                _has_claim(
+                    supporting_claims
+                ),
+                len(
+                    material_risk.strip()
+                ) >= 10,
+                len(
+                    unresolved_uncertainty.strip()
+                ) >= 10,
+            ]
+        )
+
+        if not can_submit:
+            st.caption(
+                "Complete all recommendation fields "
+                "to enable submission."
+            )
+
+        submitted = st.button(
+            "Submit initial view",
+            type="primary",
+            disabled=(
+                not can_submit
+            ),
+            key=(
+                "submit_initial_view"
+            ),
+        )
+
+    with right, st.container(
+        key="initial_guidance_surface"
+    ):
+        _render_guidance()
 
     if submitted:
         try:

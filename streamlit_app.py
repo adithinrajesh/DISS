@@ -50,7 +50,6 @@ from investment_sim.schemas import (
 from investment_sim.simulation.orchestrator import (
     InvestmentCommitteeOrchestrator,
 )
-
 from UI.shell import (
     apply_product_style,
     render_stage_footer,
@@ -64,7 +63,6 @@ from UI.stages import (
     render_final_recommendation,
     render_initial_recommendation,
 )
-
 
 CASE_ID = "northstar_technology_fy2025"
 

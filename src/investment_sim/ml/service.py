@@ -14,7 +14,6 @@ from investment_sim.ml.northstar_features import (
     build_northstar_ml_features,
 )
 
-
 DEFAULT_ARTIFACT_PATH = Path(
     "data/ml/processed/northstar_financial_risk.joblib"
 )

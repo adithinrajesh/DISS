@@ -4,7 +4,6 @@ from pathlib import Path
 
 import streamlit as st
 
-
 APP_STAGES = [
     "briefing",
     "initial",

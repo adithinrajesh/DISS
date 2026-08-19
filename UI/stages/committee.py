@@ -11,7 +11,6 @@ from investment_sim.schemas import (
 from investment_sim.simulation.orchestrator import (
     CommitteePrompt,
 )
-
 from UI.components import (
     escape_text,
     render_current_question,

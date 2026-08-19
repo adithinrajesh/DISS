@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pandas as pd
 
-
 DATA_PATH = Path("data/ml/raw/company_years_h2.parquet")
 
 FEATURE_COLUMNS = [
