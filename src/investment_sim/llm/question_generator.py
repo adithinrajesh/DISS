@@ -25,6 +25,7 @@ QUESTION_GENERATOR_PROMPT_VERSION = (
     "pm_question_generator_v1"
 )
 
+QUESTION_GENERATION_MAX_ATTEMPTS = 2
 
 QUESTION_GENERATOR_INSTRUCTIONS = """
 You are a senior portfolio manager conducting an investment committee
@@ -342,120 +343,175 @@ RETRIEVED_EVIDENCE:
 {evidence_context}
 """.strip()
 
-        result = self.llm_client.generate(
-            instructions=(
-                QUESTION_GENERATOR_INSTRUCTIONS
-            ),
-            user_input=user_input,
-            response_model=(
-                GeneratedCommitteeQuestion
-            ),
-            prompt_version=(
-                QUESTION_GENERATOR_PROMPT_VERSION
-            ),
-            max_output_tokens=1_200,
-            metadata={
-                "component": (
-                    "pm_question_generator"
-                ),
-                "simulation_stage": (
-                    cleaned_stage
-                ),
-                "next_action": (
-                    cleaned_action
-                ),
-                "focus_issue_id": (
-                    cleaned_issue
-                ),
-            },
-        )
+        retry_requirement = ""
 
-        generated = result.output
+        for attempt in range(
+            1,
+            QUESTION_GENERATION_MAX_ATTEMPTS + 1,
+        ):
+            attempt_user_input = user_input
 
-        # The model must return E1/E2/etc., never raw chunk IDs.
-        invalid_aliases = (
-            set(
-                generated.evidence_chunk_ids
+            if retry_requirement:
+                attempt_user_input = (
+                    f"{user_input}\n\n"
+                    "REGENERATION_REQUIREMENT:\n"
+                    f"{retry_requirement}\n"
+                    "Generate the question again. "
+                    "Do not repeat the invalid output. "
+                    "Evidence aliases such as E1 belong only "
+                    "in evidence_chunk_ids, never in the "
+                    "natural-language question."
+                )
+
+            result = self.llm_client.generate(
+                instructions=(
+                    QUESTION_GENERATOR_INSTRUCTIONS
+                ),
+                user_input=(
+                    attempt_user_input
+                ),
+                response_model=(
+                    GeneratedCommitteeQuestion
+                ),
+                prompt_version=(
+                    QUESTION_GENERATOR_PROMPT_VERSION
+                ),
+                max_output_tokens=1_200,
+                metadata={
+                    "component": (
+                        "pm_question_generator"
+                    ),
+                    "simulation_stage": (
+                        cleaned_stage
+                    ),
+                    "next_action": (
+                        cleaned_action
+                    ),
+                    "focus_issue_id": (
+                        cleaned_issue
+                    ),
+                    "generation_attempt": str(
+                        attempt
+                    ),
+                },
             )
-            - set(alias_to_chunk_id)
-        )
 
-        if invalid_aliases:
-            raise QuestionGenerationError(
-                "Generated question referenced "
-                "an unknown evidence alias: "
-                + ", ".join(
-                    sorted(
-                        invalid_aliases
+            generated = result.output
+
+            validation_error: (
+                str | None
+            ) = None
+
+            invalid_aliases = (
+                set(
+                    generated.evidence_chunk_ids
+                )
+                - set(
+                    alias_to_chunk_id
+                )
+            )
+
+            if invalid_aliases:
+                validation_error = (
+                    "Generated question referenced "
+                    "an unknown evidence alias: "
+                    + ", ".join(
+                        sorted(
+                            invalid_aliases
+                        )
                     )
                 )
-            )
 
-        # Prevent exact repetition of the previous question.
-        if (
-            generated.question.strip().casefold()
-            == cleaned_previous_question.casefold()
-        ):
-            raise QuestionGenerationError(
-                "Generated question repeated the "
-                "previous committee question."
-            )
-
-        # Internal provenance belongs in metadata, never in dialogue.
-        for alias, chunk_id in (
-            alias_to_chunk_id.items()
-        ):
-            if chunk_id in generated.question:
-                raise QuestionGenerationError(
-                    "Generated question exposed an "
-                    "internal chunk identifier."
-                )
-
-            if re.search(
-                rf"\b{re.escape(alias)}\b",
-                generated.question,
+            elif (
+                generated.question
+                .strip()
+                .casefold()
+                == cleaned_previous_question
+                .casefold()
             ):
-                raise QuestionGenerationError(
-                    "Generated question exposed an "
-                    "internal evidence alias."
+                validation_error = (
+                    "Generated question repeated "
+                    "the previous committee question."
                 )
 
-        # Convert the short model-facing aliases back to the real
-        # provenance-preserving chunk IDs before returning.
-        resolved_ids = [
-            alias_to_chunk_id[
-                evidence_alias
-            ]
-            for evidence_alias
-            in generated.evidence_chunk_ids
-        ]
+            else:
+                for alias, chunk_id in (
+                    alias_to_chunk_id.items()
+                ):
+                    if (
+                        chunk_id
+                        in generated.question
+                    ):
+                        validation_error = (
+                            "Generated question exposed "
+                            "an internal chunk identifier."
+                        )
+                        break
 
-        resolved_output = (
-            generated.model_copy(
-                update={
-                    "evidence_chunk_ids": (
-                        resolved_ids
+                    if re.search(
+                        rf"\b{re.escape(alias)}\b",
+                        generated.question,
+                    ):
+                        validation_error = (
+                            "Generated question exposed "
+                            "an internal evidence alias."
+                        )
+                        break
+
+            if validation_error is not None:
+                if (
+                    attempt
+                    >= QUESTION_GENERATION_MAX_ATTEMPTS
+                ):
+                    raise QuestionGenerationError(
+                        validation_error
                     )
-                }
-            )
-        )
 
-        return StructuredLLMResult(
-            output=resolved_output,
-            provider=result.provider,
-            requested_model=(
-                result.requested_model
-            ),
-            resolved_model=(
-                result.resolved_model
-            ),
-            request_id=result.request_id,
-            response_id=result.response_id,
-            latency_seconds=(
-                result.latency_seconds
-            ),
-            usage=result.usage,
-            prompt_version=(
-                result.prompt_version
-            ),
+                retry_requirement = (
+                    validation_error
+                )
+
+                continue
+
+            resolved_ids = [
+                alias_to_chunk_id[
+                    evidence_alias
+                ]
+                for evidence_alias
+                in generated.evidence_chunk_ids
+            ]
+
+            resolved_output = (
+                generated.model_copy(
+                    update={
+                        "evidence_chunk_ids": (
+                            resolved_ids
+                        )
+                    }
+                )
+            )
+
+            return StructuredLLMResult(
+                output=resolved_output,
+                provider=result.provider,
+                requested_model=(
+                    result.requested_model
+                ),
+                resolved_model=(
+                    result.resolved_model
+                ),
+                request_id=result.request_id,
+                response_id=result.response_id,
+                latency_seconds=(
+                    result.latency_seconds
+                ),
+                usage=result.usage,
+                prompt_version=(
+                    result.prompt_version
+                ),
+            )
+
+        raise QuestionGenerationError(
+            "Question generation failed "
+            "without a valid output."
         )

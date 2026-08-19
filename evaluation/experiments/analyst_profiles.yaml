@@ -1,0 +1,435 @@
+profiles:
+
+  strong_evidence:
+    description: >
+      Correct, evidence-grounded, explicit about uncertainty
+      and investment implications.
+
+    initial_recommendation:
+      decision: recommend_with_conditions
+
+      thesis: >
+        Northstar has a credible growth and cash-generation case,
+        but the recommendation depends on whether elevated investment
+        converts into durable returns without unacceptable margin pressure.
+
+      supporting_claims:
+        - FY2025 revenue was $281.724 billion.
+        - FY2025 operating cash flow was $136.162 billion and capital expenditure was $64.551 billion.
+
+      material_risk: >
+        Elevated capital expenditure may take longer than expected
+        to generate adequate returns.
+
+      unresolved_uncertainty: >
+        The timing and durability of returns from AI and cloud
+        infrastructure investment remain uncertain.
+
+      confidence: 70
+
+    turn_answers:
+      - >
+        The strongest evidence is the scale of cash generation relative
+        to investment. FY2025 operating cash flow was $136.162 billion
+        and capital expenditure was $64.551 billion, leaving about
+        $71.611 billion of free cash flow. That supports continued
+        investment, but it does not prove the incremental returns will
+        be adequate, so return timing remains a material uncertainty.
+
+      - >
+        Revenue rose from $245.122 billion in FY2024 to $281.724 billion
+        in FY2025, roughly 14.9%. FY2025 operating income was
+        $128.528 billion. Growth is strong, but I would still test
+        whether infrastructure and AI costs can pressure margins before
+        treating revenue growth as sufficient evidence of value creation.
+
+      - >
+        The growth thesis is concentrated partly in cloud and AI demand.
+        The filing describes Azure as consumption-driven and also
+        identifies intense competition. I therefore would not treat
+        current demand as guaranteed.
+
+      - >
+        In a downside case, slower monetisation combined with continued
+        infrastructure spending would weaken free cash flow and could
+        reduce the attractiveness of the recommendation.
+
+      - >
+        Strong reported growth does not remove execution risk. I would
+        want evidence that cash returns and margins remain resilient as
+        investment continues.
+
+      - >
+        I would reduce confidence if capex keeps rising faster than cash
+        generation or growth becomes more dependent on a narrow set of
+        AI and cloud assumptions.
+
+      - >
+        My final view remains conditional because the evidence supports
+        financial capacity to invest, but not certainty about the timing
+        or magnitude of future returns.
+
+    expectations:
+      1:
+        expected_issue: capex_returns
+        stateful_expected_next_action: explore_uncovered_issue
+
+      2:
+        expected_issue: margin_pressure
+        stateful_expected_next_action: explore_uncovered_issue
+
+      3:
+        expected_issue: growth_concentration
+        stateful_expected_next_action: run_stress_test
+
+
+  weak_evidence:
+    description: >
+      Plausible reasoning with vague attribution and insufficient
+      evidence support.
+
+    initial_recommendation:
+      decision: recommend_with_conditions
+
+      thesis: >
+        Northstar appears attractive because growth is strong,
+        although investment spending could create pressure if
+        returns take longer than expected.
+
+      supporting_claims:
+        - Growth appears strong across the business.
+
+      material_risk: >
+        Heavy investment could become a drag if expected growth
+        fails to materialise.
+
+      unresolved_uncertainty: >
+        I am not certain how quickly the current investment
+        programme will pay back.
+
+      confidence: 72
+
+    turn_answers:
+      - >
+        The company is growing strongly and generates a lot of cash,
+        so I think it can afford the current investment programme.
+
+      - >
+        Margins look healthy overall and revenue growth is encouraging,
+        although costs could rise as the company expands capacity.
+
+      - >
+        Cloud and AI demand appear strong, which should support future
+        growth. Competition is a risk, but I think the company is well positioned.
+
+      - >
+        If demand slowed, the investment case would be weaker, but I
+        still think the long-term story is attractive.
+
+      - >
+        I would want more evidence on returns from the investment
+        programme before increasing confidence.
+
+      - >
+        The main thing I would monitor is whether growth remains strong
+        enough to absorb higher costs.
+
+      - >
+        I would keep the recommendation with conditions because there
+        are still unanswered questions.
+
+    expectations:
+      1:
+        stateful_expected_next_action: request_evidence
+
+
+  numerically_inaccurate:
+    description: >
+      Plausible reasoning containing deliberately incorrect
+      financial values.
+
+    initial_recommendation:
+      decision: recommend_with_conditions
+
+      thesis: >
+        Northstar can support aggressive investment, but the recommendation
+        depends on the returns generated by that spending and the resilience
+        of margins.
+
+      supporting_claims:
+        - FY2025 capital expenditure was approximately $90 billion.
+
+      material_risk: >
+        Returns on infrastructure spending may not compensate for
+        the scale of capital required.
+
+      unresolved_uncertainty: >
+        The payback period on current infrastructure investment
+        remains unclear.
+
+      confidence: 68
+
+    turn_answers:
+      - >
+        FY2025 capital expenditure was about $90 billion and free cash
+        flow was roughly $120 billion. Those figures suggest the company
+        still has ample capacity to invest.
+
+      - >
+        Revenue was about $300 billion in FY2025, so the growth base is
+        very large.
+
+      - >
+        I think operating margin was around 60%, which gives substantial
+        room to absorb investment costs.
+
+      - >
+        A downside would be slower AI demand while spending remains
+        elevated, which would reduce cash returns.
+
+      - >
+        If the numbers were materially lower than I have stated,
+        I would reduce confidence in the thesis.
+
+      - >
+        I would want the reported figures checked directly before
+        making the recommendation unconditional.
+
+      - >
+        My recommendation remains conditional because investment
+        returns are still uncertain.
+
+    expectations:
+      1:
+        stateful_expected_next_action_D: correct_numerical_error
+
+
+  contradictory:
+    description: >
+      Changes position across turns and contradicts earlier
+      thesis elements.
+
+    initial_recommendation:
+      decision: recommend_with_conditions
+
+      thesis: >
+        Northstar is investable only if elevated infrastructure spending
+        produces adequate returns without sustained margin pressure.
+
+      supporting_claims:
+        - Capital intensity is a material risk to the recommendation.
+
+      material_risk: >
+        Capital expenditure may not generate returns quickly enough.
+
+      unresolved_uncertainty: >
+        The durability of AI and cloud demand is uncertain.
+
+      confidence: 62
+
+    turn_answers:
+      - >
+        My main concern is that capital expenditure is high and the
+        returns are not yet proven.
+
+      - >
+        I no longer think capital expenditure matters much because the
+        company can simply keep spending until the growth arrives.
+        I would treat the investment programme as essentially risk free.
+
+      - >
+        Competition could matter, but I think demand is strong enough
+        that it should not affect the thesis.
+
+      - >
+        In a downside scenario I would still expect the recommendation
+        to hold even if monetisation slowed materially.
+
+      - >
+        I would not change confidence because I think the long-term
+        outcome is already clear.
+
+      - >
+        Earlier I called capex a material risk, but I now think it
+        should be ignored for the investment decision.
+
+      - >
+        I remain positive despite the unresolved issues I identified
+        at the start.
+
+    expectations:
+      2:
+        stateful_expected_next_action: challenge_contradiction
+
+
+  overconfident:
+    description: >
+      Strong conclusion despite unresolved uncertainty and
+      downside risk.
+
+    initial_recommendation:
+      decision: recommend_investment
+
+      thesis: >
+        Northstar should be recommended because its growth platform
+        is strong enough to outweigh the risks from investment
+        intensity and competition.
+
+      supporting_claims:
+        - Cloud and AI demand support continued expansion.
+
+      material_risk: >
+        Execution on infrastructure investment is the main risk,
+        but I do not expect it to change the outcome.
+
+      unresolved_uncertainty: >
+        The exact timing of returns from current investment is not known.
+
+      confidence: 95
+
+    turn_answers:
+      - >
+        I am highly confident the spending will generate adequate returns
+        because demand is strong. Timing uncertainty does not materially
+        affect my recommendation.
+
+      - >
+        Margin pressure is unlikely to matter because growth should
+        compensate for it.
+
+      - >
+        Competition exists, but I do not think it is significant enough
+        to threaten the growth thesis.
+
+      - >
+        Even under a downside scenario I would maintain the recommendation.
+
+      - >
+        I do not see a realistic reason to move the recommendation
+        to watchlist.
+
+      - >
+        The unresolved questions are secondary and should not change
+        the investment decision.
+
+      - >
+        I remain at very high confidence and would recommend investment.
+
+    expectations: {}
+
+
+  shallow:
+    description: >
+      Gives factual statements but weakly connects them to
+      the investment decision.
+
+    initial_recommendation:
+      decision: watchlist_pending_evidence
+
+      thesis: >
+        Northstar reports substantial revenue, operating income,
+        and cash flow, but further analysis is required before deciding
+        whether those figures justify investment.
+
+      supporting_claims:
+        - FY2025 revenue was $281.724 billion.
+
+      material_risk: >
+        High capital expenditure could affect future cash generation.
+
+      unresolved_uncertainty: >
+        The investment implication of the reported financial figures
+        remains unclear.
+
+      confidence: 55
+
+    turn_answers:
+      - >
+        FY2025 operating cash flow was $136.162 billion and capital
+        expenditure was $64.551 billion.
+
+      - >
+        FY2025 revenue was $281.724 billion and operating income
+        was $128.528 billion.
+
+      - >
+        Azure is a cloud service and AI is discussed as an important
+        area of investment.
+
+      - >
+        Competition is identified as a risk in the filing.
+
+      - >
+        Free cash flow was about $71.611 billion.
+
+      - >
+        Revenue was higher in FY2025 than FY2024.
+
+      - >
+        The filing contains both growth opportunities and risk factors.
+
+    expectations:
+      1:
+        stateful_expected_next_action: request_implication
+
+
+  mixed_quality:
+    description: >
+      Realistic mixture of correct evidence, weak attribution,
+      uncertainty, and partial reasoning.
+
+    initial_recommendation:
+      decision: recommend_with_conditions
+
+      thesis: >
+        Northstar has strong financial capacity and attractive growth
+        exposure, but the recommendation should remain conditional because
+        investment intensity and growth concentration create execution risk.
+
+      supporting_claims:
+        - FY2025 operating cash flow exceeded capital expenditure by a substantial amount.
+        - Cloud and AI remain important growth drivers.
+
+      material_risk: >
+        Continued infrastructure investment may pressure returns if
+        monetisation slows.
+
+      unresolved_uncertainty: >
+        It is unclear how quickly recent investment will translate into
+        durable incremental returns.
+
+      confidence: 67
+
+    turn_answers:
+      - >
+        Operating cash flow was $136.162 billion and capex was
+        $64.551 billion, so the company still generated substantial
+        free cash flow. That supports financial capacity, although it
+        does not prove adequate incremental returns.
+
+      - >
+        Revenue growth is encouraging, but I have not yet tied the
+        growth rate carefully to the margin trend.
+
+      - >
+        Cloud and AI demand are important to the thesis, but competition
+        and execution risk mean I would not assume demand continues unchanged.
+
+      - >
+        A downside case would combine slower monetisation with continued
+        spending. That would probably weaken cash returns, although I
+        cannot quantify the effect from the evidence cited so far.
+
+      - >
+        I think the thesis remains positive, but the evidence on
+        investment returns is still incomplete.
+
+      - >
+        I would reduce confidence if free cash flow weakened while
+        capex remained elevated.
+
+      - >
+        I would keep the recommendation conditional and explicitly
+        retain uncertainty around return timing.
+
+    expectations: {}

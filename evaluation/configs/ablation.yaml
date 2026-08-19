@@ -1,0 +1,30 @@
+experiment_name: northstar_ablation_v1
+
+case_path: data/cases/microsoft_fy2025.yaml
+
+max_turns: 7
+
+conditions:
+  A:
+    label: LLM-only
+    retrieval: false
+    stateful_policy: false
+    deterministic_numerical_verification: false
+
+  B:
+    label: Stateless RAG
+    retrieval: true
+    stateful_policy: false
+    deterministic_numerical_verification: false
+
+  C:
+    label: Stateful RAG
+    retrieval: true
+    stateful_policy: true
+    deterministic_numerical_verification: false
+
+  D:
+    label: Stateful RAG + Numerical Verification
+    retrieval: true
+    stateful_policy: true
+    deterministic_numerical_verification: true

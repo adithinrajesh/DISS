@@ -130,7 +130,9 @@ def test_generator_returns_grounded_question() -> None:
     )
 
     client = FakeStructuredLLMClient(
-        outputs=[generated]
+        outputs=[
+            generated,
+            generated,]
     )
 
     generator = (
@@ -192,7 +194,8 @@ def test_generator_rejects_unknown_evidence() -> None:
         PortfolioManagerQuestionGenerator(
             llm_client=(
                 FakeStructuredLLMClient(
-                    outputs=[generated]
+                    outputs=[generated,
+                             generated,]
                 )
             )
         )
@@ -247,7 +250,8 @@ def test_generator_rejects_exact_repeat() -> None:
         PortfolioManagerQuestionGenerator(
             llm_client=(
                 FakeStructuredLLMClient(
-                    outputs=[generated]
+                    outputs=[generated,
+                             generated,]
                 )
             )
         )
@@ -278,3 +282,79 @@ def test_generator_rejects_exact_repeat() -> None:
                 build_evidence()
             ],
         )
+
+def test_generator_retries_internal_alias_leak() -> None:
+    invalid = GeneratedCommitteeQuestion(
+        question=(
+            "According to E1, how does higher "
+            "infrastructure spending affect "
+            "your margin thesis?"
+        ),
+        evidence_chunk_ids=[
+            "E1"
+        ],
+        rationale=(
+            "The learner's margin assumption "
+            "requires further challenge."
+        ),
+    )
+
+    valid = GeneratedCommitteeQuestion(
+        question=(
+            "How does higher infrastructure "
+            "spending affect your margin thesis?"
+        ),
+        evidence_chunk_ids=[
+            "E1"
+        ],
+        rationale=(
+            "The learner's margin assumption "
+            "requires further challenge."
+        ),
+    )
+
+    generator = (
+        PortfolioManagerQuestionGenerator(
+            llm_client=(
+                FakeStructuredLLMClient(
+                    outputs=[
+                        invalid,
+                        valid,
+                    ]
+                )
+            )
+        )
+    )
+
+    result = generator.generate(
+        next_action=(
+            "challenge_contradiction"
+        ),
+        focus_issue_id=(
+            "margin_pressure"
+        ),
+        simulation_stage=(
+            "risk_challenge"
+        ),
+        previous_question=(
+            "How could AI spending "
+            "affect margins?"
+        ),
+        learner_answer=(
+            "Margins should increase."
+        ),
+        assessment=build_assessment(),
+        retrieved_evidence=[
+            build_evidence()
+        ],
+    )
+
+    assert (
+        result.output.question
+        == valid.question
+    )
+
+    assert (
+        result.output.evidence_chunk_ids
+        == [CHUNK_ID]
+    )

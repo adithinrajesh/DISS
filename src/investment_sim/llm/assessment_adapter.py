@@ -177,19 +177,12 @@ def adapt_llm_assessment(
         == "contradicted"
     ]
 
-    numerical_errors = [
-        (
-            f"{concern.learner_statement}: "
-            f"{concern.concern}"
-        )
-        for concern
-        in assessment.numerical_concerns
-        if concern.severity
-        in {
-            "medium",
-            "high",
-        }
-    ]
+    # LLM numerical concerns remain qualitative assessor output.
+    # They must not enter the deterministic numerical-error channel.
+    # Only independently verified numerical results may drive the
+    # CORRECT_NUMERICAL_ERROR policy action.
+    numerical_errors: list[str] = []
+
 
     candidate_values: dict[
         str,
