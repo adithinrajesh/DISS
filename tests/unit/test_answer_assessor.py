@@ -166,7 +166,10 @@ def test_assessor_rejects_hallucinated_citation() -> None:
         outputs=[
             build_assessment(
                 evidence_id="E999"
-            )
+            ),
+            build_assessment(
+                evidence_id="E999"
+            ),
         ]
     )
 
@@ -207,7 +210,10 @@ def test_assessor_rejects_unknown_issue() -> None:
     assessor = LearnerAnswerAssessor(
         llm_client=(
             FakeStructuredLLMClient(
-                outputs=[assessment]
+                outputs=[
+                    assessment,
+                    assessment,
+                ]
             )
         )
     )
@@ -233,3 +239,55 @@ def test_assessor_rejects_unknown_issue() -> None:
                 "risk_challenge"
             ),
         )
+
+
+def test_assessor_retries_invalid_evidence_alias() -> None:
+    invalid = build_assessment(
+        evidence_id=(
+            "None (retrieved evidence E1 is unrelated)"
+        )
+    )
+
+    valid = build_assessment(
+        evidence_id="E1"
+    )
+
+    assessor = LearnerAnswerAssessor(
+        llm_client=(
+            FakeStructuredLLMClient(
+                outputs=[
+                    invalid,
+                    valid,
+                ]
+            )
+        )
+    )
+
+    result = assessor.assess(
+        committee_question=(
+            "What happens to margins?"
+        ),
+        learner_answer=(
+            "Margins may face pressure."
+        ),
+        retrieved_evidence=[
+            build_evidence()
+        ],
+        material_issue_ids=[
+            "margin_pressure"
+        ],
+        simulation_stage=(
+            "risk_challenge"
+        ),
+    )
+
+    assert (
+        result.output.evidence_used
+        == [CHUNK_ID]
+    )
+
+    assert (
+        result.output.claims[0]
+        .evidence_chunk_ids
+        == [CHUNK_ID]
+    )

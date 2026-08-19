@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import subprocess
 import time
 from datetime import UTC, datetime
@@ -186,6 +187,8 @@ Numerical concerns are LLM-generated concerns only.
 
 Ask one concise question requiring investment reasoning.
 """.strip()
+
+STATELESS_GENERATION_MAX_ATTEMPTS = 2
 
 
 def load_yaml(
@@ -591,72 +594,105 @@ def assess_llm_only(
     question: str,
     learner_answer: str,
 ) -> LearnerAnswerAssessment:
-    result = llm_client.generate(
-        instructions=(
-            UNGROUNDED_ASSESSOR_INSTRUCTIONS
-        ),
-        user_input=json.dumps(
-            {
-                "material_issue_ids": [
-                    issue.issue_id
-                    for issue
-                    in case.material_issues
-                ],
-                "initial_recommendation": (
-                    initial_recommendation
-                    .model_dump(
-                        mode="json"
-                    )
+    base_user_input = json.dumps(
+        {
+            "material_issue_ids": [
+                issue.issue_id
+                for issue in case.material_issues
+            ],
+            "initial_recommendation": (
+                initial_recommendation.model_dump(
+                    mode="json"
+                )
+            ),
+            "committee_question": question,
+            "learner_answer": learner_answer,
+        },
+        indent=2,
+    )
+
+    retry_requirement = ""
+
+    for attempt in range(
+        1,
+        STATELESS_GENERATION_MAX_ATTEMPTS + 1,
+    ):
+        attempt_user_input = base_user_input
+
+        if retry_requirement:
+            attempt_user_input = (
+                f"{base_user_input}\n\n"
+                "REGENERATION_REQUIREMENT:\n"
+                f"{retry_requirement}\n"
+                "Generate the assessment again. "
+                "Because this is the LLM-only condition, "
+                "there is no retrieved evidence. "
+                "evidence_used and every evidence_chunk_ids "
+                "field must be empty."
+            )
+
+        result = llm_client.generate(
+            instructions=(
+                UNGROUNDED_ASSESSOR_INSTRUCTIONS
+            ),
+            user_input=attempt_user_input,
+            response_model=(
+                LearnerAnswerAssessment
+            ),
+            prompt_version=(
+                "ablation_llm_only_"
+                "assessor_v1"
+            ),
+            max_output_tokens=4_000,
+            metadata={
+                "component": (
+                    "ablation_llm_only_assessor"
                 ),
-                "committee_question": (
-                    question
-                ),
-                "learner_answer": (
-                    learner_answer
+                "generation_attempt": str(
+                    attempt
                 ),
             },
-            indent=2,
-        ),
-        response_model=(
-            LearnerAnswerAssessment
-        ),
-        prompt_version=(
-            "ablation_llm_only_"
-            "assessor_v1"
-        ),
-        max_output_tokens=4_000,
-        metadata={
-            "component": (
-                "ablation_llm_only_assessor"
+        )
+
+        assessment = result.output
+
+        referenced = list(
+            assessment.evidence_used
+        )
+
+        for claim in assessment.claims:
+            referenced.extend(
+                claim.evidence_chunk_ids
             )
-        },
-    )
 
-    assessment = result.output
+        for concern in (
+            assessment.numerical_concerns
+        ):
+            referenced.extend(
+                concern.evidence_chunk_ids
+            )
 
-    referenced = list(
-        assessment.evidence_used
-    )
+        if not referenced:
+            return assessment
 
-    for claim in assessment.claims:
-        referenced.extend(
-            claim.evidence_chunk_ids
-        )
+        if (
+            attempt
+            >= STATELESS_GENERATION_MAX_ATTEMPTS
+        ):
+            raise RuntimeError(
+                "LLM-only assessment invented "
+                "evidence identifiers after retry."
+            )
 
-    for concern in (
-        assessment.numerical_concerns
-    ):
-        referenced.extend(
-            concern.evidence_chunk_ids
-        )
-
-    if referenced:
-        raise RuntimeError(
-            "LLM-only assessment invented "
+        retry_requirement = (
+            "The previous assessment invented "
             "evidence identifiers."
         )
 
-    return assessment
+    raise RuntimeError(
+        "LLM-only assessment failed "
+        "without a valid output."
+    )
 
 
 def stateless_decision(
@@ -693,106 +729,153 @@ def stateless_decision(
     }
 
     if retrieved_evidence:
-        context = (
-            build_evidence_context(
-                retrieved_evidence,
-                evidence_id_aliases=(
-                    chunk_id_to_alias
-                ),
-            )
+        context = build_evidence_context(
+            retrieved_evidence,
+            evidence_id_aliases=(
+                chunk_id_to_alias
+            ),
         )
     else:
         context = "NONE"
 
     issue_ids = [
         issue.issue_id
-        for issue
-        in case.material_issues
+        for issue in case.material_issues
     ]
 
-    result = llm_client.generate(
-        instructions=(
-            STATELESS_DECISION_INSTRUCTIONS
-        ),
-        user_input=(
-            f"TURN_NUMBER:\n"
-            f"{turn_number}\n\n"
+    base_user_input = (
+        f"TURN_NUMBER:\n"
+        f"{turn_number}\n\n"
+        f"MATERIAL_ISSUE_IDS:\n"
+        f"{json.dumps(issue_ids)}\n\n"
+        f"INITIAL_RECOMMENDATION:\n"
+        f"{initial_recommendation.model_dump_json(indent=2)}\n\n"
+        f"PREVIOUS_COMMITTEE_QUESTION:\n"
+        f"{previous_question}\n\n"
+        f"LEARNER_ANSWER:\n"
+        f"{learner_answer}\n\n"
+        f"CURRENT_ASSESSMENT:\n"
+        f"{json.dumps(clean_assessment_for_prompt(assessment), indent=2)}\n\n"
+        f"RETRIEVED_EVIDENCE:\n"
+        f"{context}"
+    )
 
-            f"MATERIAL_ISSUE_IDS:\n"
-            f"{json.dumps(issue_ids)}\n\n"
+    retry_requirement = ""
 
-            f"INITIAL_RECOMMENDATION:\n"
-            f"{initial_recommendation.model_dump_json(indent=2)}\n\n"
+    for attempt in range(
+        1,
+        STATELESS_GENERATION_MAX_ATTEMPTS + 1,
+    ):
+        attempt_user_input = base_user_input
 
-            f"PREVIOUS_COMMITTEE_QUESTION:\n"
-            f"{previous_question}\n\n"
-
-            f"LEARNER_ANSWER:\n"
-            f"{learner_answer}\n\n"
-
-            f"CURRENT_ASSESSMENT:\n"
-            f"{json.dumps(clean_assessment_for_prompt(assessment), indent=2)}\n\n"
-
-            f"RETRIEVED_EVIDENCE:\n"
-            f"{context}"
-        ),
-        response_model=StatelessDecision,
-        prompt_version=(
-            "ablation_stateless_"
-            "decision_v1"
-        ),
-        max_output_tokens=1_500,
-        metadata={
-            "component": (
-                "ablation_stateless_decision"
+        if retry_requirement:
+            attempt_user_input = (
+                f"{base_user_input}\n\n"
+                "REGENERATION_REQUIREMENT:\n"
+                f"{retry_requirement}\n"
+                "Generate the decision again. "
+                "Do not repeat the invalid output. "
+                "Evidence aliases such as E1 may only "
+                "appear in evidence_ids when they were "
+                "explicitly supplied in RETRIEVED_EVIDENCE. "
+                "Never expose evidence aliases in the "
+                "natural-language question."
             )
-        },
-    )
 
-    decision = result.output
-
-    invalid_aliases = (
-        set(
-            decision.evidence_ids
+        result = llm_client.generate(
+            instructions=(
+                STATELESS_DECISION_INSTRUCTIONS
+            ),
+            user_input=attempt_user_input,
+            response_model=StatelessDecision,
+            prompt_version=(
+                "ablation_stateless_"
+                "decision_v1"
+            ),
+            max_output_tokens=1_500,
+            metadata={
+                "component": (
+                    "ablation_stateless_decision"
+                ),
+                "generation_attempt": str(
+                    attempt
+                ),
+            },
         )
-        - set(
-            alias_to_chunk_id
-        )
-    )
 
-    if invalid_aliases:
-        raise RuntimeError(
-            "Stateless baseline cited "
-            "unknown evidence aliases: "
-            + ", ".join(
-                sorted(
-                    invalid_aliases
+        decision = result.output
+
+        validation_error: str | None = None
+
+        invalid_aliases = (
+            set(
+                decision.evidence_ids
+            )
+            - set(
+                alias_to_chunk_id
+            )
+        )
+
+        if invalid_aliases:
+            validation_error = (
+                "Stateless baseline cited "
+                "unknown evidence aliases: "
+                + ", ".join(
+                    sorted(
+                        invalid_aliases
+                    )
                 )
             )
-        )
 
-    if (
-        decision.focus_issue_id
-        is not None
-        and decision.focus_issue_id
-        not in issue_ids
-    ):
-        raise RuntimeError(
-            "Unknown focus issue: "
-            f"{decision.focus_issue_id}"
-        )
+        elif (
+            decision.focus_issue_id
+            is not None
+            and decision.focus_issue_id
+            not in issue_ids
+        ):
+            validation_error = (
+                "Stateless baseline selected "
+                "unknown focus issue: "
+                f"{decision.focus_issue_id}"
+            )
 
-    resolved_ids = [
-        alias_to_chunk_id[
-            alias
+        elif re.search(
+            r"\bE\d+\b",
+            decision.question,
+        ):
+            validation_error = (
+                "Stateless baseline exposed "
+                "an internal evidence alias "
+                "in the natural-language question."
+            )
+
+        if validation_error is not None:
+            if (
+                attempt
+                >= STATELESS_GENERATION_MAX_ATTEMPTS
+            ):
+                raise RuntimeError(
+                    validation_error
+                )
+
+            retry_requirement = (
+                validation_error
+            )
+            continue
+
+        resolved_ids = [
+            alias_to_chunk_id[alias]
+            for alias in decision.evidence_ids
         ]
-        for alias
-        in decision.evidence_ids
-    ]
 
-    return (
-        decision,
-        resolved_ids,
+        return (
+            decision,
+            resolved_ids,
+        )
+
+    raise RuntimeError(
+        "Stateless decision generation "
+        "failed without a valid output."
     )
 
 
