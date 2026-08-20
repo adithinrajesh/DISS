@@ -1,0 +1,23 @@
+{
+  "figures": [
+    "ablation_main_comparison.pdf",
+    "ablation_main_comparison.png",
+    "efficiency_tradeoff.pdf",
+    "efficiency_tradeoff.png",
+    "grounding_by_condition.pdf",
+    "grounding_by_condition.png",
+    "ml_calibration_probability.pdf",
+    "ml_calibration_probability.png",
+    "ml_global_shap_importance.pdf",
+    "ml_global_shap_importance.png",
+    "ml_model_comparison.pdf",
+    "ml_model_comparison.png",
+    "numerical_verification_performance.pdf",
+    "numerical_verification_performance.png",
+    "retrieval_development_comparison.pdf",
+    "retrieval_development_comparison.png",
+    "robustness_turns.pdf",
+    "robustness_turns.png"
+  ],
+  "note": "Only data-bearing evaluation figures are generated. Policy/state results are left as a table because the controlled metrics are uniformly perfect and a separate plot would add little information."
+}

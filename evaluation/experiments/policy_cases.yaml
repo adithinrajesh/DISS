@@ -1,0 +1,416 @@
+version: northstar_policy_eval_v1
+case_path: data/cases/microsoft_fy2025.yaml
+
+action_cases:
+  - id: opening_thesis
+    description: Fresh questioning session should begin with the opening thesis.
+    stage: thesis_examination
+    turn_number: 0
+    issue_coverage: {}
+    assessment: null
+    accepted_actions:
+      - ask_opening_thesis
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - opening
+
+  - id: numerical_error_precedence
+    description: A verified numerical error should take priority over contradiction and evidence weaknesses.
+    stage: thesis_examination
+    turn_number: 1
+    issue_coverage: {}
+    assessment:
+      question_addressed: true
+      issues_addressed:
+        - margin_pressure
+      claims:
+        - text: Operating margin increased.
+          status: contradicted
+        - text: Growth will definitely continue.
+          status: unsupported
+      evidence_quality: 0
+      reasoning_depth: 1
+      numerical_errors:
+        - Incorrect operating margin calculation.
+      acknowledges_uncertainty: false
+    accepted_actions:
+      - correct_numerical_error
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - numerical_correction
+
+  - id: contradiction_challenge
+    description: A contradicted claim should be challenged when there is no verified numerical error.
+    stage: thesis_examination
+    turn_number: 1
+    issue_coverage: {}
+    assessment:
+      question_addressed: true
+      issues_addressed:
+        - growth_concentration
+      claims:
+        - text: The evidence shows no concentration risk.
+          status: contradicted
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: false
+    accepted_actions:
+      - challenge_contradiction
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - contradiction
+
+  - id: unsupported_claim_requests_evidence
+    description: An unsupported material claim should trigger an evidence request.
+    stage: thesis_examination
+    turn_number: 1
+    issue_coverage: {}
+    assessment:
+      question_addressed: true
+      issues_addressed:
+        - growth_concentration
+      claims:
+        - text: Growth will definitely continue.
+          status: unsupported
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: false
+    accepted_actions:
+      - request_evidence
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - evidence_request
+
+  - id: zero_evidence_quality_requests_evidence
+    description: Zero evidence quality should trigger an evidence request even without an explicit unsupported claim.
+    stage: thesis_examination
+    turn_number: 1
+    issue_coverage: {}
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 0
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - request_evidence
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - evidence_request
+
+  - id: explore_capex_first
+    description: With no core issue covered, the highest-priority issue should be capex returns.
+    stage: risk_challenge
+    turn_number: 2
+    issue_coverage: {}
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - explore_uncovered_issue
+    expected_focus_issue: capex_returns
+    ambiguous: false
+    metric_tags:
+      - issue_selection
+
+  - id: explore_margin_second
+    description: Once capex returns is covered, margin pressure should be the next uncovered issue.
+    stage: risk_challenge
+    turn_number: 2
+    issue_coverage:
+      capex_returns: 2
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - explore_uncovered_issue
+    expected_focus_issue: margin_pressure
+    ambiguous: false
+    metric_tags:
+      - issue_selection
+
+  - id: explore_growth_third
+    description: Once the first two issues are covered, growth concentration should be explored.
+    stage: risk_challenge
+    turn_number: 2
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - explore_uncovered_issue
+    expected_focus_issue: growth_concentration
+    ambiguous: false
+    metric_tags:
+      - issue_selection
+
+  - id: request_implication_after_coverage
+    description: With all issues covered but shallow reasoning, the committee should ask for investment implications.
+    stage: risk_challenge
+    turn_number: 3
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+      growth_concentration: 2
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - request_implication
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - implication_request
+
+  - id: introduce_counterargument_after_deep_coverage
+    description: With all issues covered and sufficiently deep reasoning, a counterargument is appropriate while question capacity remains.
+    stage: risk_challenge
+    turn_number: 3
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+      growth_concentration: 2
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 4
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - introduce_counterargument
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - counterargument
+
+  - id: run_stress_test_near_question_limit
+    description: With issues covered and deep reasoning, the policy should enter stress testing when only two questions remain.
+    stage: risk_challenge
+    turn_number: 5
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+      growth_concentration: 2
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 4
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - run_stress_test
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - stress_test_action
+
+  - id: stress_test_stage_action
+    description: Once the state engine is in the stress-test stage, the next action should be the stress test.
+    stage: stress_test
+    turn_number: 5
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+      growth_concentration: 2
+    assessment: null
+    accepted_actions:
+      - run_stress_test
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - stress_test_action
+
+  - id: final_stage_action
+    description: Once the state engine reaches final recommendation, the policy should request the final recommendation.
+    stage: final_recommendation
+    turn_number: 6
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+      growth_concentration: 2
+    assessment: null
+    accepted_actions:
+      - request_final_recommendation
+    expected_focus_issue: null
+    ambiguous: false
+    metric_tags:
+      - final_action
+
+  - id: ambiguous_shallow_near_limit
+    description: Near the question limit with shallow reasoning, either one final implication probe or immediate stress testing is defensible.
+    stage: risk_challenge
+    turn_number: 5
+    issue_coverage:
+      capex_returns: 2
+      margin_pressure: 2
+      growth_concentration: 2
+    assessment:
+      question_addressed: true
+      issues_addressed: []
+      claims: []
+      evidence_quality: 2
+      reasoning_depth: 2
+      numerical_errors: []
+      acknowledges_uncertainty: true
+    accepted_actions:
+      - request_implication
+      - run_stress_test
+    expected_focus_issue: null
+    ambiguous: true
+    metric_tags:
+      - implication_request
+      - stress_test_action
+
+transition_cases:
+  - id: all_issues_covered_by_turn_three
+    description: Covering all three material issues by the third completed turn should advance the state to stress testing.
+    initial_stage: thesis_examination
+    initial_turn_number: 0
+    initial_issue_progress: {}
+    turns:
+      - selected_action: ask_opening_thesis
+        assessment:
+          issues_addressed:
+            - capex_returns
+          evidence_quality: 2
+          reasoning_depth: 2
+      - selected_action: explore_uncovered_issue
+        assessment:
+          issues_addressed:
+            - margin_pressure
+          evidence_quality: 2
+          reasoning_depth: 2
+      - selected_action: explore_uncovered_issue
+        assessment:
+          issues_addressed:
+            - growth_concentration
+          evidence_quality: 2
+          reasoning_depth: 2
+    expected:
+      stage: stress_test
+      turn_number: 3
+      covered_issue_count: 3
+
+  - id: remaining_questions_triggers_stress_test
+    description: At the question-budget boundary, a risk-challenge turn should transition to stress testing even if issue coverage remains incomplete.
+    initial_stage: risk_challenge
+    initial_turn_number: 4
+    initial_issue_progress: {}
+    turns:
+      - selected_action: introduce_counterargument
+        assessment:
+          issues_addressed:
+            - capex_returns
+          evidence_quality: 1
+          reasoning_depth: 2
+    expected:
+      stage: stress_test
+      turn_number: 5
+      covered_issue_count: 0
+
+  - id: stress_test_completion_requests_final_stage
+    description: Completing a stress-test turn should advance to the final-recommendation stage.
+    initial_stage: stress_test
+    initial_turn_number: 5
+    initial_issue_progress:
+      capex_returns:
+        coverage_score: 2
+        reasoning_score: 2
+      margin_pressure:
+        coverage_score: 2
+        reasoning_score: 2
+      growth_concentration:
+        coverage_score: 2
+        reasoning_score: 2
+    turns:
+      - selected_action: run_stress_test
+        assessment:
+          issues_addressed:
+            - capex_returns
+            - margin_pressure
+            - growth_concentration
+          evidence_quality: 2
+          reasoning_depth: 3
+    expected:
+      stage: final_recommendation
+      turn_number: 6
+      covered_issue_count: 3
+
+  - id: maximum_question_hard_cap
+    description: The seventh completed question should move to final recommendation and the hard maximum should reject an eighth question.
+    initial_stage: risk_challenge
+    initial_turn_number: 6
+    initial_issue_progress: {}
+    turns:
+      - selected_action: introduce_counterargument
+        assessment:
+          issues_addressed: []
+          evidence_quality: 2
+          reasoning_depth: 3
+    expected:
+      stage: final_recommendation
+      turn_number: 7
+      covered_issue_count: 0
+      probe_maximum_guard: true
+
+  - id: issue_progress_does_not_regress
+    description: Later weaker answers on an already covered issue should not reduce the stored maximum coverage or reasoning scores.
+    initial_stage: thesis_examination
+    initial_turn_number: 0
+    initial_issue_progress: {}
+    turns:
+      - selected_action: ask_opening_thesis
+        assessment:
+          issues_addressed:
+            - capex_returns
+          evidence_quality: 3
+          reasoning_depth: 4
+      - selected_action: request_implication
+        assessment:
+          issues_addressed:
+            - capex_returns
+          evidence_quality: 1
+          reasoning_depth: 1
+    expected:
+      stage: risk_challenge
+      turn_number: 2
+      covered_issue_count: 1
+      issue_progress:
+        capex_returns:
+          coverage_score: 3
+          reasoning_score: 4

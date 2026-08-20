@@ -1,0 +1,9 @@
+feature,mean_absolute_shap
+Total_liabilities/total_assets,0.85221374
+Working_capital/total_assets,0.31337175
+Current_assets/short_term_liabilities,0.23932435
+Net_profit/total_operating_revenue,0.15308173
+EBIT/total_operating_revenue,0.15214609
+EBIT/total_assets,0.14979509
+Net_profit/total_assets,0.10098379
+Operating_revenue_growth,0.032128364

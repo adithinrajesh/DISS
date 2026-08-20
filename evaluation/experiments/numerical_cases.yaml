@@ -1,0 +1,183 @@
+version: northstar_numerical_eval_v1
+fact_set_path: data/processed/financial_facts/northstar_fy2025.json
+
+cases:
+  - id: revenue_exact_billions
+    category: exact_value
+    claim_text: FY2025 revenue was $281.724 billion.
+    metric: revenue
+    stated_value: 281.724
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: revenue_reasonably_rounded
+    category: rounded_value
+    claim_text: FY2025 revenue was about $281.7 billion.
+    metric: revenue
+    stated_value: 281.7
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: revenue_millions_unit
+    category: unit_conversion
+    claim_text: FY2025 revenue was $281,724 million.
+    metric: revenue
+    stated_value: 281724
+    unit: usd_millions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: revenue_incorrect
+    category: incorrect_value
+    claim_text: FY2025 revenue was $300 billion.
+    metric: revenue
+    stated_value: 300
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: incorrect
+
+  - id: capex_exact
+    category: exact_value
+    claim_text: FY2025 capital expenditure was $64.551 billion.
+    metric: capital_expenditure
+    stated_value: 64.551
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: capex_incorrect
+    category: incorrect_value
+    claim_text: FY2025 capital expenditure was $90 billion.
+    metric: capital_expenditure
+    stated_value: 90
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: incorrect
+
+  - id: operating_cash_flow_exact
+    category: exact_value
+    claim_text: FY2025 operating cash flow was $136.162 billion.
+    metric: operating_cash_flow
+    stated_value: 136.162
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: free_cash_flow_derived_exact
+    category: derived_metric
+    claim_text: FY2025 free cash flow was $71.611 billion.
+    metric: free_cash_flow
+    stated_value: 71.611
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: free_cash_flow_arithmetic_error
+    category: arithmetic_error
+    claim_text: FY2025 free cash flow was $120 billion.
+    metric: free_cash_flow
+    stated_value: 120
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: incorrect
+
+  - id: operating_margin_exact
+    category: percentage
+    claim_text: FY2025 operating margin was 45.622%.
+    metric: operating_margin
+    stated_value: 45.622
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: operating_margin_rounded
+    category: rounded_percentage
+    claim_text: FY2025 operating margin was about 45.6%.
+    metric: operating_margin
+    stated_value: 45.6
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: operating_margin_incorrect
+    category: incorrect_percentage
+    claim_text: FY2025 operating margin was 60%.
+    metric: operating_margin
+    stated_value: 60
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: incorrect
+
+  - id: gross_margin_rounded
+    category: derived_percentage
+    claim_text: FY2025 gross margin was about 68.8%.
+    metric: gross_margin
+    stated_value: 68.8
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: gross_margin_incorrect
+    category: incorrect_percentage
+    claim_text: FY2025 gross margin was 75%.
+    metric: gross_margin
+    stated_value: 75
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: incorrect
+
+  - id: direct_metric_wrong_percent_unit
+    category: unit_error
+    claim_text: FY2025 revenue was 15%.
+    metric: revenue
+    stated_value: 15
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: unverifiable
+
+  - id: margin_wrong_monetary_unit
+    category: unit_error
+    claim_text: FY2025 operating margin was $45.6 billion.
+    metric: operating_margin
+    stated_value: 45.6
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: unverifiable
+
+  - id: unsupported_metric
+    category: unsupported_metric
+    claim_text: Azure grew 34%.
+    metric: null
+    stated_value: 34
+    unit: percent
+    period_end: "2025-06-30"
+    expected_status: unverifiable
+
+  - id: wrong_period
+    category: period_mismatch
+    claim_text: FY2024 revenue was $281.724 billion.
+    metric: revenue
+    stated_value: 281.724
+    unit: usd_billions
+    period_end: "2024-06-30"
+    expected_status: unverifiable
+
+  - id: revenue_inside_rounding_tolerance
+    category: tolerance_boundary
+    claim_text: FY2025 revenue was approximately $282.0 billion.
+    metric: revenue
+    stated_value: 282.0
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: correct
+
+  - id: revenue_outside_rounding_tolerance
+    category: tolerance_boundary
+    claim_text: FY2025 revenue was approximately $283.2 billion.
+    metric: revenue
+    stated_value: 283.2
+    unit: usd_billions
+    period_end: "2025-06-30"
+    expected_status: incorrect

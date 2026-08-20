@@ -1,0 +1,2 @@
+cases,verifiable_cases,expected_unverifiable_cases,exact_three_class_accuracy,true_positives_incorrect,true_negatives_correct,false_positives_incorrect,false_negatives_incorrect,unexpected_unverifiable_on_verifiable_cases,incorrect_claim_precision,incorrect_claim_recall,incorrect_claim_f1,unverifiable_detection_rate
+20,16,4,1.0,6,10,0,0,0,1.0,1.0,1.0,1.0

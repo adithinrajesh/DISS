@@ -23,6 +23,8 @@ OutputT = TypeVar(
     bound=BaseModel,
 )
 
+STRUCTURED_GENERATION_MAX_ATTEMPTS = 2
+
 
 class OpenAIConfigurationError(RuntimeError):
     """Raised when OpenAI configuration is incomplete."""
@@ -315,86 +317,131 @@ class OpenAIStructuredClient:
             metadata or {}
         )
 
+        response = None
         started_at = time.perf_counter()
 
-        try:
-            response = self.client.responses.parse(
-            model=self.model,
-            instructions=cleaned_instructions,
-            input=cleaned_input,
-            text_format=response_model,
-            reasoning={
-                "effort": "minimal",
-            },
-            max_output_tokens=max_output_tokens,
-            metadata=request_metadata,
-            store=False,
+        for provider_attempt in range(
+            1,
+            STRUCTURED_GENERATION_MAX_ATTEMPTS + 1,
+        ):
+            attempt_metadata = dict(
+                request_metadata
             )
-        except Exception as error:
-            latency_seconds = (
+            attempt_metadata[
+                "provider_attempt"
+            ] = str(
+                provider_attempt
+            )
+
+            attempt_started_at = (
                 time.perf_counter()
-                - started_at
             )
 
-            request_id = getattr(
-                error,
-                "request_id",
-                None,
-            )
-
-            self._append_log(
-                {
-                    "timestamp_utc": (
-                        datetime.now(
-                            UTC
-                        ).isoformat()
-                    ),
-                    "provider": "openai",
-                    "requested_model": self.model,
-                    "prompt_version": (
-                        cleaned_prompt_version
-                    ),
-                    "response_schema": (
-                        response_model.__name__
-                    ),
-                    "success": False,
-                    "request_id": request_id,
-                    "latency_seconds": (
-                        latency_seconds
-                    ),
-                    "instructions_sha256": (
-                        calculate_text_sha256(
-                            cleaned_instructions
-                        )
-                    ),
-                    "input_sha256": (
-                        calculate_text_sha256(
-                            cleaned_input
-                        )
-                    ),
-                    "metadata": request_metadata,
-                    "error_type": (
-                        type(error).__name__
-                    ),
-                    "error_message": str(error),
-                }
-            )
-
-            if isinstance(
-                error,
-                openai.APIError,
-            ):
-                message = (
-                    "The OpenAI API request failed."
-                )
-            else:
-                message = (
-                    "Structured OpenAI generation failed."
+            try:
+                response = self.client.responses.parse(
+                    model=self.model,
+                    instructions=cleaned_instructions,
+                    input=cleaned_input,
+                    text_format=response_model,
+                    reasoning={
+                        "effort": "minimal",
+                    },
+                    max_output_tokens=max_output_tokens,
+                    metadata=attempt_metadata,
+                    store=False,
                 )
 
+                break
+
+            except Exception as error:
+                attempt_latency_seconds = (
+                    time.perf_counter()
+                    - attempt_started_at
+                )
+
+                request_id = getattr(
+                    error,
+                    "request_id",
+                    None,
+                )
+
+                self._append_log(
+                    {
+                        "timestamp_utc": (
+                            datetime.now(
+                                UTC
+                            ).isoformat()
+                        ),
+                        "provider": "openai",
+                        "requested_model": self.model,
+                        "prompt_version": (
+                            cleaned_prompt_version
+                        ),
+                        "response_schema": (
+                            response_model.__name__
+                        ),
+                        "success": False,
+                        "request_id": request_id,
+                        "latency_seconds": (
+                            attempt_latency_seconds
+                        ),
+                        "instructions_sha256": (
+                            calculate_text_sha256(
+                                cleaned_instructions
+                            )
+                        ),
+                        "input_sha256": (
+                            calculate_text_sha256(
+                                cleaned_input
+                            )
+                        ),
+                        "metadata": attempt_metadata,
+                        "error_type": (
+                            type(error).__name__
+                        ),
+                        "error_message": str(
+                            error
+                        ),
+                    }
+                )
+
+                # The OpenAI SDK already handles transport/API retries
+                # through its max_retries setting. This local retry is
+                # only for client-side structured parsing/validation
+                # failures such as truncated or malformed JSON.
+                retry_locally = (
+                    not isinstance(
+                        error,
+                        openai.APIError,
+                    )
+                    and provider_attempt
+                    < STRUCTURED_GENERATION_MAX_ATTEMPTS
+                )
+
+                if retry_locally:
+                    continue
+
+                if isinstance(
+                    error,
+                    openai.APIError,
+                ):
+                    message = (
+                        "The OpenAI API request failed."
+                    )
+                else:
+                    message = (
+                        "Structured OpenAI generation failed."
+                    )
+
+                raise StructuredGenerationError(
+                    message
+                ) from error
+
+        if response is None:
             raise StructuredGenerationError(
-                message
-            ) from error
+                "Structured OpenAI generation "
+                "failed without a response."
+            )
 
         latency_seconds = (
             time.perf_counter()
@@ -521,7 +568,12 @@ class OpenAIStructuredClient:
                         parsed_output.model_dump_json()
                     )
                 ),
-                "metadata": request_metadata,
+                "metadata": {
+                    **request_metadata,
+                    "provider_attempt": str(
+                        provider_attempt
+                    ),
+                },
             }
         )
 
