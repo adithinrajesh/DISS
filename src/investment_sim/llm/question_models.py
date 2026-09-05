@@ -12,7 +12,7 @@ class GeneratedCommitteeQuestion(BaseModel):
 
     question: str = Field(
         min_length=15,
-        max_length=700,
+        max_length=1_500,
     )
 
     evidence_chunk_ids: list[str] = Field(
@@ -21,5 +21,5 @@ class GeneratedCommitteeQuestion(BaseModel):
 
     rationale: str = Field(
         min_length=10,
-        max_length=700,
+        max_length=1_500,
     )

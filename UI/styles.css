@@ -2466,3 +2466,94 @@ details[open] > summary * {
         gap: 5px;
     }
 }
+
+
+/* =========================================================
+   CURRENT CHALLENGE: ALWAYS SHOW FULL QUESTION
+   ========================================================= */
+
+/*
+The committee challenge is variable-length generated content.
+Neither the panel nor the Streamlit HTML wrapper may impose a
+fixed height, line clamp, text ellipsis, or clipping boundary.
+*/
+.ns-question-panel {
+    display: block !important;
+    box-sizing: border-box !important;
+
+    width: 100% !important;
+
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+}
+
+
+.ns-question-text {
+    display: block !important;
+
+    width: 100% !important;
+
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+
+    text-overflow: clip !important;
+
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    -webkit-box-orient: unset !important;
+}
+
+
+/*
+Older styling passes may have left display:-webkit-box on the
+question text. Force ordinary block layout so every line renders.
+*/
+.ns-question-panel .ns-question-text {
+    display: block !important;
+}
+
+
+/*
+st.html() sits inside Streamlit wrapper elements. These wrappers
+must also grow with the generated question rather than clipping it.
+*/
+[data-testid="stHtml"]:has(.ns-question-panel),
+[data-testid="stHtml"]:has(.ns-question-panel) > div,
+.stHtml:has(.ns-question-panel),
+.stHtml:has(.ns-question-panel) > div {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+}
+
+
+/*
+Protect the immediate Streamlit block containing the challenge from
+any inherited overflow rule without changing the rest of the page.
+*/
+[data-testid="stVerticalBlock"]
+> div:has(.ns-question-panel) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    overflow: visible !important;
+}
