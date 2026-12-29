@@ -86,6 +86,8 @@ OPENAI_MAX_RETRIES=2
 OPENAI_LOG_PATH=evaluation/logs/openai_calls.jsonl
 ```
 
+`OPENAI_REASONING_EFFORT` defaults to `minimal`, the setting used in the dissertation evaluation with `gpt-5-mini`. OpenAI has since retired `gpt-5-mini`, and newer models reject `minimal`. To run the app today, use `OPENAI_MODEL=gpt-5.4-mini` with `OPENAI_REASONING_EFFORT=none`, or set `OPENAI_REASONING_EFFORT=off` for a non-reasoning model such as `gpt-4.1-mini`.
+
 `.env` is ignored by Git. Never commit API keys or other secrets.
 
 ## Running
@@ -115,7 +117,7 @@ python .\scripts\run_committee_cli.py
 ### Deploying to Streamlit Community Cloud
 
 1. Create an app from this repository with `streamlit_app.py` as the entry point and Python 3.12.
-2. Add `SEC_USER_AGENT`, `OPENAI_API_KEY` and `OPENAI_MODEL` under the app's **Secrets**.
+2. Add `SEC_USER_AGENT`, `OPENAI_API_KEY`, `OPENAI_MODEL` and `OPENAI_REASONING_EFFORT` under the app's **Secrets** (currently `gpt-5.4-mini` and `none`).
 3. `requirements.txt` installs CPU-only PyTorch so the build fits the free tier.
 
 ## Evaluation

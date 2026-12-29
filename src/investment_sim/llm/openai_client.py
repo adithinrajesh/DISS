@@ -55,6 +55,7 @@ class OpenAIStructuredClient:
         api_key: str | None = None,
         timeout_seconds: float = 60.0,
         max_retries: int = 2,
+        reasoning_effort: str | None = "minimal",
         sdk_client: Any | None = None,
     ) -> None:
         if not model.strip():
@@ -79,6 +80,12 @@ class OpenAIStructuredClient:
 
         self.model = model.strip()
         self.log_path = log_path
+        # None or "" omits the reasoning parameter (for non-reasoning models).
+        self.reasoning_effort = (
+            reasoning_effort.strip()
+            if reasoning_effort
+            else None
+        ) or None
 
         self.client = sdk_client or OpenAI(
             api_key=api_key,
@@ -145,12 +152,23 @@ class OpenAIStructuredClient:
                 / configured_log_path
             )
 
+        # Newer models reject "minimal" (gpt-5.4-mini accepts none/low/...).
+        # "off" omits the parameter entirely for non-reasoning models.
+        reasoning_effort = os.getenv(
+            "OPENAI_REASONING_EFFORT",
+            "minimal",
+        ).strip()
+
+        if reasoning_effort.lower() == "off":
+            reasoning_effort = ""
+
         return cls(
             model=model,
             log_path=log_path,
             api_key=api_key,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
+            reasoning_effort=reasoning_effort,
         )
 
     def _extract_refusal(
@@ -338,17 +356,25 @@ class OpenAIStructuredClient:
             )
 
             try:
+                reasoning_options: dict[str, Any] = (
+                    {
+                        "reasoning": {
+                            "effort": self.reasoning_effort,
+                        },
+                    }
+                    if self.reasoning_effort
+                    else {}
+                )
+
                 response = self.client.responses.parse(
                     model=self.model,
                     instructions=cleaned_instructions,
                     input=cleaned_input,
                     text_format=response_model,
-                    reasoning={
-                        "effort": "minimal",
-                    },
                     max_output_tokens=max_output_tokens,
                     metadata=attempt_metadata,
                     store=False,
+                    **reasoning_options,
                 )
 
                 break
@@ -425,8 +451,31 @@ class OpenAIStructuredClient:
                     error,
                     openai.APIError,
                 ):
+                    status_code = getattr(
+                        error,
+                        "status_code",
+                        None,
+                    )
+                    error_code = getattr(
+                        error,
+                        "code",
+                        None,
+                    )
+                    details = " ".join(
+                        str(part)
+                        for part in (
+                            status_code,
+                            error_code,
+                        )
+                        if part
+                    )
                     message = (
-                        "The OpenAI API request failed."
+                        "The OpenAI API request failed"
+                        + (
+                            f" ({details})."
+                            if details
+                            else "."
+                        )
                     )
                 else:
                     message = (
