@@ -2,8 +2,9 @@
 
 **A stateful, retrieval-augmented (RAG) investment committee simulation, built for an MSc Applied AI dissertation.**
 
-<!-- Live demo: add the Streamlit Community Cloud link here once deployed, e.g.
-**[▶ Try the live demo](https://your-app.streamlit.app)** -->
+**[▶ Try the live demo](https://northstar-simulation.streamlit.app/)**
+
+*Hosted on Streamlit Community Cloud's free tier. If the app has been idle it may show a "wake up" button and take about 30 seconds to start.*
 
 A junior equity-research analyst reads a case brief, records an initial investment view, and then defends it in front of a simulated senior portfolio manager. The committee asks adaptive follow-up questions that are grounded in evidence retrieved from a real 10-K filing. Numerical claims are checked deterministically against SEC XBRL facts, and the session ends with a revised recommendation and a structured debrief.
 
