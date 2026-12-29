@@ -14,7 +14,6 @@ from investment_sim.ml.xbrl_adapter import (
     build_northstar_inputs_from_fact_set,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 TABLES_DIR = (
@@ -79,8 +78,8 @@ CONDITION_ORDER = ["A", "B", "C", "D"]
 
 
 def safe_div(
-    numerator: float | int,
-    denominator: float | int,
+    numerator: float,
+    denominator: float,
 ) -> float | None:
     if denominator == 0:
         return None

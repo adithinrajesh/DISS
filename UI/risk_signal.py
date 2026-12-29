@@ -312,7 +312,7 @@ def _call_risk_service(
                 result = method(
                     **arguments
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001, S112 - try the next candidate method
                 continue
 
             signal = _unwrap_signal(
