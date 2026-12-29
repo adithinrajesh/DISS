@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pandas as pd
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_RUNS_CSV = (
@@ -42,8 +41,8 @@ RETRIEVAL_CONDITIONS = {"B", "C", "D"}
 
 
 def safe_div(
-    numerator: float | int,
-    denominator: float | int,
+    numerator: float,
+    denominator: float,
 ) -> float | None:
     if denominator == 0:
         return None

@@ -1,5 +1,9 @@
 # Northstar: Investment Committee Simulation
 
+[![CI](https://github.com/adithinrajesh/DISS/actions/workflows/ci.yml/badge.svg)](https://github.com/adithinrajesh/DISS/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+[![Streamlit app](https://img.shields.io/badge/demo-Streamlit-FF4B4B)](https://northstar-simulation.streamlit.app/)
+
 **A stateful, retrieval-augmented (RAG) investment committee simulation, built for an MSc Applied AI dissertation.**
 
 **[▶ Try the live demo](https://northstar-simulation.streamlit.app/)**

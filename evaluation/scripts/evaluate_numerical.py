@@ -20,7 +20,6 @@ from investment_sim.financials.xbrl_facts import (
     FinancialFactSet,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_CASES_PATH = (

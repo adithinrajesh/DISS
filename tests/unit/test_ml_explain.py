@@ -89,9 +89,9 @@ def test_global_and_local_explanations() -> None:
     assert len(importance) == len(FEATURE_COLUMNS)
     assert len(drivers) == 3
 
-    assert set(
+    assert {
         driver.direction for driver in drivers
-    ).issubset(
+    }.issubset(
         {
             "increases_risk",
             "decreases_risk",

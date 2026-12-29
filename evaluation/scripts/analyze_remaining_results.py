@@ -9,7 +9,6 @@ from typing import Any
 
 import pandas as pd
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_RESULTS_DIR = (
@@ -103,8 +102,8 @@ RETRIEVAL_CONDITIONS = {"B", "C", "D"}
 
 
 def safe_div(
-    numerator: float | int,
-    denominator: float | int,
+    numerator: float,
+    denominator: float,
 ) -> float | None:
     if denominator == 0:
         return None
@@ -1556,11 +1555,7 @@ def failure_taxonomy(
 
         if failure_type == (
             "incorrect_state_transition"
-        ):
-            count = policy_counts[
-                failure_type
-            ][0]
-        elif failure_type == (
+        ) or failure_type == (
             "inappropriate_next_action"
         ):
             count = policy_counts[
