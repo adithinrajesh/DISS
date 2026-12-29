@@ -1,0 +1,2 @@
+# Keep binary arrays byte-exact (the app verifies their SHA-256)
+*.npy binary

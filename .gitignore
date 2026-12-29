@@ -21,7 +21,11 @@ Thumbs.db
 
 # Generated data
 data/raw/
-data/processed/
+data/processed/*
+# Pre-built artefacts the Streamlit app loads at runtime
+!data/processed/financial_facts/
+!data/processed/chunks/
+!data/processed/indexes/
 evaluation/results/*
 !evaluation/results/.gitkeep
 

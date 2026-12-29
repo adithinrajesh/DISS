@@ -1,0 +1,10 @@
+# Runtime dependencies for hosting the Streamlit app (e.g. Streamlit Community Cloud).
+# CPU-only PyTorch keeps the install small; the hosted app has no GPU.
+--find-links https://download.pytorch.org/whl/cpu/torch/
+
+-e .
+streamlit>=1.50,<2.0
+numpy>=2.0
+openai>=2.37,<3.0
+sentence-transformers>=5.1,<6.0
+torch

@@ -1,210 +1,221 @@
-Northstar
+# Northstar: Investment Committee Simulation
 
-Northstar is a stateful, retrieval-augmented investment committee simulation developed for an MSc Applied AI dissertation.
+**A stateful, retrieval-augmented (RAG) investment committee simulation, built for an MSc Applied AI dissertation.**
 
-The system evaluates a junior equity-research analyst's investment thesis through a multi-turn committee simulation with retrieved filing evidence, deterministic state and issue tracking, structured LLM assessment, deterministic numerical verification, and an auxiliary financial-distress model.
+<!-- Live demo: add the Streamlit Community Cloud link here once deployed, e.g.
+**[▶ Try the live demo](https://your-app.streamlit.app)** -->
 
-Research scope
+A junior equity-research analyst reads a case brief, records an initial investment view, and then defends it in front of a simulated senior portfolio manager. The committee asks adaptive follow-up questions that are grounded in evidence retrieved from a real 10-K filing. Numerical claims are checked deterministically against SEC XBRL facts, and the session ends with a revised recommendation and a structured debrief.
+
+![Northstar case brief screen](docs/images/app_case_brief.jpg)
+
+## Highlights
+
+- **Hybrid retrieval:** dense embeddings (`BAAI/bge-small-en-v1.5`) combined with BM25 over chunked 10-K prose.
+- **Stateful committee:** deterministic state and issue tracking decides what to probe next across a session of up to 7 questions.
+- **Structured LLM assessment:** OpenAI structured outputs for question generation, answer assessment and numerical-claim extraction.
+- **Deterministic numerical verification:** extracted figures are checked against structured XBRL financial facts.
+- **Auxiliary ML model:** XGBoost one-year financial-distress model on V4FinBench, with calibration and SHAP explanations.
+- **Controlled evaluation:** a four-condition A/B/C/D ablation, plus policy, grounding, numerical and robustness analyses.
+
+**Tech stack:** Python · Streamlit · OpenAI API · sentence-transformers · NumPy · Pydantic · scikit-learn · XGBoost · SHAP · pytest
+
+## Research scope
 
 The evaluation measures system behaviour rather than learner outcomes. There is no human study.
 
-The primary research question is:
+**Primary research question:**
 
-How effectively can a stateful, RAG-grounded LLM system generate adaptive, evidence-supported questioning and feedback in a multi-turn investment committee simulation?
+> How effectively can a stateful, RAG-grounded LLM system generate adaptive, evidence-supported questioning and feedback in a multi-turn investment committee simulation?
 
 The supervised ML component is auxiliary. It predicts one-year financial distress on V4FinBench and does not predict investment returns or determine the investment recommendation.
 
-Python and installation
+## The case
+
+The main case concerns **Northstar Technology Group**, a fictionalised company derived from public **Microsoft FY2025** filing information. SEC/XBRL provenance is kept in the data pipeline, which is why some file names still refer to Microsoft.
+
+| Item | Path |
+|---|---|
+| Case specification | `data/cases/microsoft_fy2025.yaml` |
+| Structured financial facts | `data/processed/financial_facts/northstar_fy2025.json` |
+| Chunked filing prose | `data/processed/chunks/` |
+| Dense-index embeddings | `data/processed/indexes/` |
+| Dense-index manifests | `data/manifests/` |
+
+Large and raw data are intentionally excluded from Git (see `.gitignore`). The small pre-built artefacts the app needs at runtime are included.
+
+## Installation
 
 Python 3.11 or newer is required.
 
-Create and activate a virtual environment, then install the project and all components used by the prototype and evaluation:
-
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev,ml,llm,ui,evaluation]"
+```
 
-Environment configuration
+To install only what the Streamlit app needs (as used for hosting):
 
-Copy .env.example to .env and fill in local values:
+```powershell
+pip install -r requirements.txt
+```
 
+## Configuration
+
+Copy `.env.example` to `.env` and fill in local values:
+
+```powershell
 Copy-Item .env.example .env
+```
 
-Required for SEC-facing workflows:
+Required for SEC-facing workflows (the app also needs it to start):
 
+```dotenv
 SEC_USER_AGENT=<name and contact email>
+```
 
-Required for LLM-backed simulation/evaluation:
+Required for the LLM-backed simulation and evaluation:
 
+```dotenv
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-5-mini
 OPENAI_TIMEOUT_SECONDS=60
 OPENAI_MAX_RETRIES=2
 OPENAI_LOG_PATH=evaluation/logs/openai_calls.jsonl
+```
 
-.env is ignored by Git. Never commit API keys or other secrets.
+`.env` is ignored by Git. Never commit API keys or other secrets.
 
-Core case and data paths
+## Running
 
-The main fictionalised case is:
-
-data/cases/microsoft_fy2025.yaml
-
-Structured financial facts:
-
-data/processed/financial_facts/northstar_fy2025.json
-
-Dense-index manifests:
-
-data/manifests/
-
-The case is derived from public Microsoft FY2025 filing information with SEC/XBRL provenance retained in the project data pipeline.
-
-Large/raw data are intentionally excluded from Git where configured in .gitignore.
-
-Run the Streamlit prototype
+### Streamlit prototype
 
 From the repository root:
 
+```powershell
 streamlit run .\streamlit_app.py
+```
 
 If the package has not been installed in editable mode, set the source path first:
 
+```powershell
 $env:PYTHONPATH = "$PWD\src"
 streamlit run .\streamlit_app.py
+```
 
-Run the committee CLI
+### Committee CLI
 
+```powershell
 $env:PYTHONPATH = "$PWD\src"
 python .\scripts\run_committee_cli.py
+```
 
-Evaluation
+### Deploying to Streamlit Community Cloud
 
-A/B/C/D ablation
+1. Create an app from this repository with `streamlit_app.py` as the entry point and Python 3.12.
+2. Add `SEC_USER_AGENT`, `OPENAI_API_KEY` and `OPENAI_MODEL` under the app's **Secrets**.
+3. `requirements.txt` installs CPU-only PyTorch so the build fits the free tier.
 
-Conditions:
+## Evaluation
 
-A: LLM-only
+### A/B/C/D ablation
 
-B: Stateless RAG
+| Condition | Description |
+|---|---|
+| A | LLM-only |
+| B | Stateless RAG |
+| C | Stateful RAG |
+| D | Stateful RAG plus deterministic numerical verification |
 
-C: Stateful RAG
+![A/B/C/D ablation comparison](evaluation/figures/ablation_main_comparison.png)
 
-D: Stateful RAG plus deterministic numerical verification
+Run the scripted ablation, then aggregate the stored runs:
 
-Run the scripted ablation:
-
+```powershell
 $env:PYTHONPATH = "$PWD\src"
 python .\evaluation\scripts\run_ablation.py --condition all --profile all --repeats 1
-
-Aggregate stored runs:
-
 python .\evaluation\scripts\aggregate_ablation.py
+```
 
-The completed evaluation contains a balanced 28-run primary ablation plus selected repeated robustness trials. Primary ablation summaries and robustness summaries are kept separate so repeated profiles do not distort the balanced A/B/C/D comparison.
+The completed evaluation contains a balanced 28-run primary ablation plus selected repeated robustness trials. Primary ablation summaries and robustness summaries are kept separate so repeated profiles do not distort the balanced A/B/C/D comparison. The summary table is in `evaluation/tables/ablation_main_summary.md`.
 
-Controlled policy/state evaluation
+### Other analyses
 
-python .\evaluation\scripts\evaluate_policy.py
+| Analysis | Command | Fixtures |
+|---|---|---|
+| Controlled policy/state evaluation | `python .\evaluation\scripts\evaluate_policy.py` | `evaluation/experiments/policy_cases.yaml` |
+| Grounding analysis | `python .\evaluation\scripts\analyze_grounding.py` | |
+| Controlled numerical verification | `python .\evaluation\scripts\evaluate_numerical.py` | `evaluation/experiments/numerical_cases.yaml` |
+| Robustness, retrieval, efficiency and failure analysis | `python .\evaluation\scripts\analyze_remaining_results.py` | |
 
-Fixtures:
+### Final tables and figures
 
-evaluation/experiments/policy_cases.yaml
-
-Grounding analysis
-
-python .\evaluation\scripts\analyze_grounding.py
-
-Controlled numerical verification
-
-python .\evaluation\scripts\evaluate_numerical.py
-
-Fixtures:
-
-evaluation/experiments/numerical_cases.yaml
-
-Robustness, retrieval, efficiency and failure analysis
-
-python .\evaluation\scripts\analyze_remaining_results.py
-
-Final tables and figures
-
+```powershell
 python .\evaluation\scripts\package_final_tables.py
 python .\evaluation\scripts\generate_figures.py
+```
 
-Main generated outputs are stored under:
+Outputs are written to `evaluation/results/`, `evaluation/tables/` and `evaluation/figures/`. Generated results are reproducible artefacts; raw run outputs under `evaluation/results/` are not committed.
 
-evaluation/results/
-evaluation/tables/
-evaluation/figures/
+### Retrieval evaluation limitation
 
-Generated evaluation results are reproducible artefacts and may be excluded from Git depending on the repository policy.
+The Dense/BM25/Hybrid retrieval comparison uses 10 Northstar development queries. It is a development comparison, not an unbiased final benchmark.
 
-Retrieval evaluation limitation
+### ML evaluation
 
-The existing Dense/BM25/Hybrid retrieval comparison uses 10 Northstar development queries. It is a development comparison, not an unbiased final benchmark.
+The auxiliary supervised model uses V4FinBench for one-year-ahead financial distress prediction. The evaluation includes:
 
-ML evaluation
-
-The auxiliary supervised model uses V4FinBench for one-year-ahead financial distress prediction.
-
-Existing evaluation includes:
-
-Logistic Regression baseline
-
-XGBoost
-
-grouped five-fold evaluation
-
-probability calibration
-
-SHAP global feature importance
-
-Northstar worked example
+- Logistic Regression baseline
+- XGBoost
+- Grouped five-fold evaluation
+- Probability calibration
+- SHAP global feature importance
+- Northstar worked example
 
 SHAP values are predictive explanations, not causal effects.
 
-Reproducibility audit
+### Reproducibility audit
 
-Run:
-
+```powershell
 python .\evaluation\scripts\reproducibility_audit.py
+```
 
-The report is saved to:
+The report is saved to `evaluation/results/reproducibility/`.
 
-evaluation/results/reproducibility/
+## Tests and linting
 
-Tests and linting
-
+```powershell
 ruff check .
 pytest -v
+```
 
-Final prototype validation
+## Repository layout
 
-Use:
+```text
+streamlit_app.py        Streamlit entry point
+UI/                     Streamlit UI shell, stages and styles
+src/investment_sim/     Core package: retrieval, LLM, financials, simulation, ML
+scripts/                Data pipeline, index building and experiment scripts
+evaluation/             Ablation configs, experiment fixtures, scripts, tables and figures
+data/                   Case spec, gold annotations, manifests and runtime artefacts
+tests/                  Unit tests
+```
 
-evaluation/checklists/final_validation_checklist.md
-
-for the final end-to-end sanity session and dissertation screenshot capture.
-
-Secrets and Git hygiene
+## Secrets and Git hygiene
 
 Do not commit:
 
-.env
+- `.env`
+- API keys
+- Raw SEC dumps unless intentionally required
+- The large V4FinBench source file
+- Unnecessary model binaries
+- Repository ZIP backups
 
-API keys
+Before committing, inspect:
 
-raw SEC dumps unless intentionally required
-
-the large V4FinBench source file
-
-unnecessary model binaries
-
-repository ZIP backups
-
-Before the final commit, inspect:
-
+```powershell
 git status
 git diff --cached
+```
